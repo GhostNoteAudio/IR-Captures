@@ -1,0 +1,4 @@
+# Store capture data byte-for-byte: no line-ending conversion, no text diffs.
+*.wav       binary
+*.spectrum  -text
+*.jpg       binary
