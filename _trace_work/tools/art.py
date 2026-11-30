@@ -502,14 +502,58 @@ def sheffield():
     # --- oval with silver linework
     ex, ey = u(ecx), u(ecy)
     o.append(f'<ellipse cx="{n(ex)}" cy="{n(ey)}" rx="{n(erx * S * k)}" ry="{n(ery * S * k)}" fill="{BLACK}"/>')
-    o.append(f'<ellipse cx="{n(ex)}" cy="{n(ey)}" rx="{n((erx - 13) * S * k)}" ry="{n((ery - 13) * S * k)}" fill="none" stroke="{SILVER}" stroke-width="5"/>')
-    from tracelib import _block_ext
-    g = np.where(ell(19) < 1, raw - (_block_ext(blur(raw, 2.0), 26, 1, np.min) + 46.0), -50.0)
-    for bx in ((125, 560, 250, 622), (878, 560, 968, 622)):
-        x0, y0, x1, y1 = [int(v * S) for v in bx]
-        g[y0:y1, x0:x1] = -50.0
-    d, c3 = trace_d(g, 0.0, LS / 2, LS / 2, k, eps=0.45, min_area=45, small=0)
-    o.append(P(d, SILVER, ' fill-rule="evenodd"'))
+    o.append(f'<ellipse cx="{n(ex)}" cy="{n(ey)}" rx="{n((erx - 13) * S * k)}" ry="{n((ery - 13) * S * k)}" fill="none" stroke="{SILVER}" stroke-width="7"/>')
+    # --- silver XXX outline and TRIPLE lettering: drawn from measurements of the photo, not traced (this unit's print is scuffed
+    #     and glossy, and a trace reproduces every scuff). All numbers are in the 1100 px view; the artwork is symmetric about (XC, YC).
+    XC, YC = 552.6, 592.8
+    HT, W_, TIP = 74.6, 357.0, 269.6            # half height to the top/bottom lines, half width at the corners, at the side notches
+    NX, NHW, ND = (-229.4, 0.0, 229.4), 28.0, 30.0   # the three V notches: centre x, half width, depth
+    DCX, DHW, DHH = 114.7, 74.5, 71.0           # the two diamonds: centre x offset, half width, half height
+    LW = 5.4 * S * k                            # line width
+    pt = lambda x, y: f'{n(u(XC + x))} {n(u(YC + y))}'
+    top = [(-W_, -HT)]
+    for nx in NX:
+        top += [(nx - NHW, -HT), (nx, -HT + ND), (nx + NHW, -HT)]
+    top += [(W_, -HT), (TIP, 0.0)]
+    ring = top + [(-x, -y) for x, y in top]      # the lower half is the upper half turned half a turn
+    dl = 'M' + 'L'.join(pt(x, y) for x, y in ring) + 'Z'
+    for sx in (-1, 1):
+        dl += 'M' + 'L'.join(pt(sx * DCX + x, y) for x, y in ((0, -DHH), (DHW, 0), (0, DHH), (-DHW, 0))) + 'Z'
+    # the outline's corners run just past the oval on the label, so it is clipped to the oval
+    o.append(f'<clipPath id="xxx-oval"><ellipse cx="{n(ex)}" cy="{n(ey)}" rx="{n((erx - 4) * S * k)}" ry="{n((ery - 4) * S * k)}"/></clipPath>')
+    o.append(f'<path d="{dl}" fill="none" stroke="{SILVER}" stroke-width="{n(LW)}" stroke-linejoin="miter" stroke-miterlimit="6" clip-path="url(#xxx-oval)"/>')
+
+    # letters: upright outlines (x along the baseline, h above it), then slanted
+    YB, SL, H_ = 627.9, 0.355, 69.2             # baseline, slant, letter height
+    BAR, STEM = 10.2, 25.0                      # thickness of the horizontal bars and of the stems
+    M0, M1 = 32.2, 42.4                         # the middle bar
+
+    def glyph(pts):
+        return 'M' + 'L'.join(f'{n(u(x + SL * h))} {n(u(YB - h))}' for x, h in pts) + 'Z'
+
+    def arc(cx_, ch, r, a0, a1, steps=14):
+        return [(cx_ + r * math.cos(math.radians(a0 + (a1 - a0) * i / steps)), ch + r * math.sin(math.radians(a0 + (a1 - a0) * i / steps))) for i in range(steps + 1)]
+
+    def bowl(x0):
+        """Stem with the open bowl of the P and R: x0 = left edge of the stem."""
+        x1 = x0 + STEM
+        ac, ro, ri = x1 + 57.8, (H_ - M0) / 2, (H_ - BAR - M1) / 2
+        mid = (H_ + M0) / 2
+        return ([(x0, 0), (x0, H_)] + arc(ac, mid, ro, 90, -90) + [(x1 + 9.0, M0), (x1 + 20.0, M1)]
+                + arc(ac - 2.0, mid, ri, -90, 90) + [(x1, H_ - BAR), (x1, 0)])
+
+    glyphs = [
+        [(251.4, H_), (349.7, H_), (349.7, H_ - BAR), (314.4, H_ - BAR), (314.4, 0), (289.4, 0), (289.4, H_ - BAR), (251.4, H_ - BAR)],      # T
+        bowl(366.6),                                                                                                                # R
+        [(366.6 + STEM + 9.0, M0), (366.6 + STEM + 29.5, M0), (470.2, 0), (448.8, 0)],                                               #   its leg
+        [(491.6, 0), (491.6, H_), (491.6 + STEM, H_), (491.6 + STEM, 0)],                                                           # I
+        bowl(540.5),                                                                                                                # P
+        [(662.2, H_), (662.2 + STEM, H_), (662.2 + STEM, BAR), (736.8, BAR), (736.8, 0), (662.2, 0)],                                 # L
+        [(741.6, H_), (810.8, H_), (810.8, H_ - BAR), (741.6 + STEM, H_ - BAR), (741.6 + STEM, M1), (802.9, M1), (802.9, M0),
+         (741.6 + STEM, M0), (741.6 + STEM, BAR), (810.8, BAR), (810.8, 0), (741.6, 0)],                                             # E
+    ]
+    o.append(''.join(P(glyph(g_), SILVER) for g_ in glyphs))
+    c3 = len(glyphs)
     T = txt.text
     AB = 'Arial-Bold'
     d = ''

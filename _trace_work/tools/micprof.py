@@ -5,7 +5,7 @@ from tracelib import load_rgb, blur
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 M = os.path.join(HERE, 'mic')
-KEYS = ['sm57', 'sm58', 'at2020', 'e609', 'lct440', 'szr2', 'szr1']
+KEYS = ['sm57', 'sm58', 'at2020', 'e609', 'lct440', 'szr2']
 
 
 def profile(key, thr=70.0):

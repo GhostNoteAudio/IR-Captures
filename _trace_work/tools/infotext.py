@@ -27,14 +27,9 @@ MICS = {
         text=['A large-diaphragm cardioid condenser introduced in 2017, with a 1-inch capsule, very low self-noise and a maximum level of 140 dB SPL. '
               'Sound On Sound found a gentle presence lift peaking near 12 kHz, with a smaller one at 4 kHz. Lewitt names guitar amps among its uses.'],
         specs=[('Type', 'condenser, cardioid'), ('Response', '20 Hz – 20 kHz'), ('Sensitivity', '27.4 mV/Pa'), ('Max SPL', '140 dB'), ('Self-noise', '7 dB(A)')]),
-    'SZ-R1': dict(
-        name='SubZero SZ-R1', file='mic-subzero-sz-r1',
-        text=['A ribbon microphone from Gear4music\'s SubZero brand, with a 2.5-micron aluminium ribbon. Its figure-8 pattern picks up from the back as well as the front. '
-              'Gear4music describes a natural, mellow, vintage-style tone with a smooth top end and an extended low end. Little else is published about it, and the R1 appears to have been replaced by the R2.'],
-        specs=[('Type', 'ribbon, figure-8'), ('Response', '30 Hz – 18 kHz'), ('Sensitivity', '2 mV/Pa'), ('Impedance', '600 Ω'), ('Max SPL', '148 dB')]),
     'SZ-R2': dict(
         name='SubZero SZ-R2', file='mic-subzero-sz-r2',
-        text=['The later SubZero ribbon, also figure-8. Unlike the R1 it needs 48 V phantom power, and its published response stops at 15 kHz where the R1\'s reaches 18 kHz. '
+        text=['A ribbon microphone from Gear4music\'s SubZero brand, with a figure-8 pattern that picks up from the back as well as the front. It needs 48 V phantom power. '
               'Gear4music describes a natural, balanced sound that softens harsh highs, and names close-miked guitar amps among its uses.'],
         specs=[('Type', 'ribbon, figure-8'), ('Response', '30 Hz – 15 kHz'), ('Sensitivity', '−54 dB'), ('Impedance', '≤ 600 Ω'), ('Max SPL', '148 dB')]),
 }
@@ -111,7 +106,6 @@ SOURCES = [
     ('RecordingHacks, Audio-Technica AT2020', 'https://recordinghacks.com/microphones/Audio-Technica/AT2020'),
     ('Lewitt LCT 440 PURE, product page', 'https://www.lewitt-audio.com/microphones/lct-recording/lct-440-pure'),
     ('Sound On Sound, Lewitt LCT 440 PURE review', 'https://www.soundonsound.com/reviews/lewitt-lct-440-pure'),
-    ('Gear4music, SubZero R1 ribbon microphone', 'https://gear4music.com/us/en/Recording-and-Computers/SubZero-R1-Ribbon-Microphone-Nearly-New/68AV'),
     ('Gear4music, SubZero R2 ribbon microphone', 'https://gear4music.com/us/en/Recording-and-Computers/SubZero-R2-Ribbon-Microphone/665X'),
     ('Celestion Vintage 30, product page', 'https://celestion.com/product/vintage-30/'),
     ('Celestion G12K-100, product page', 'https://celestion.com/product/g12k-100/'),
@@ -145,7 +139,6 @@ MIC_FACTS = {
     'e906': [('Type', 'Dynamic, Supercardioid'), ('Response', '40 Hz – 18 kHz')],
     'AT2020': [('Type', 'Condenser, Cardioid'), ('Response', '20 Hz – 20 kHz')],
     'LCT440': [('Type', 'Condenser, Cardioid'), ('Response', '20 Hz – 20 kHz')],
-    'SZ-R1': [('Type', 'Ribbon, Figure-8'), ('Response', '30 Hz – 18 kHz')],
     'SZ-R2': [('Type', 'Ribbon, Figure-8'), ('Response', '30 Hz – 15 kHz')],
 }
 

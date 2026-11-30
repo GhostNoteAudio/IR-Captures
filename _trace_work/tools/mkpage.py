@@ -18,7 +18,7 @@ os.makedirs(TMP, exist_ok=True)
 ORDER = ['v30', 'g12k', 'f25', 'pb', 'lcfr', 'silverbird', 'tornado', 'c1235', 'dv77', 'reaper', 'hesu', 'bluemarvel', 'sheffield']
 MICS = [('mic-shure-sm57', 'Shure SM57'), ('mic-shure-sm58', 'Shure SM58'), ('mic-sennheiser-e906', 'Sennheiser e 906'),
         ('mic-audio-technica-at2020', 'Audio-Technica AT2020'), ('mic-lewitt-lct440-pure', 'Lewitt LCT 440 PURE'),
-        ('mic-subzero-sz-r1', 'SubZero SZ-R1'), ('mic-subzero-sz-r2', 'SubZero SZ-R2')]
+        ('mic-subzero-sz-r2', 'SubZero SZ-R2')]
 NOTE = {'bluemarvel': 'Photo as taken; the drawing turns the frame so the terminals sit at the top'}
 
 
@@ -84,7 +84,7 @@ HEAD = '''<title>IR Pack Graphics</title>
 
 BODY = f'''<main>
 <h1>Speaker and microphone graphics</h1>
-<p class="lead">Thirteen speakers and seven microphones for the IR capture pack. Every image on this page is stored inside the page itself, so it shows wherever the page is opened.</p>
+<p class="lead">Thirteen speakers and six microphones for the IR capture pack. Every image on this page is stored inside the page itself, so it shows wherever the page is opened.</p>
 <div class="bar"><span id="stage-label">Background behind the drawings</span>
   <button type="button" id="stage-light" data-stage="--stage-light" aria-pressed="true">Light</button>
   <button type="button" id="stage-dark" data-stage="--stage-dark" aria-pressed="false">Dark</button>

@@ -350,31 +350,8 @@ def szr2():
     return m, 'mic-subzero-sz-r2', 'SubZero SZ-R2'
 
 
-def szr1():
-    m = Mic('szr1')
-    cx = m.cx
-    NAVY, NI = '#272b47', '#d8d1ba'
-    m.section(446, m.y1, NAVY, '#363b5c', '#1f2239', rnd=8)
-    for x in (cx - 53, cx + 53):
-        for y in (486, 735):
-            m.screw(x, y, 4.0, '#c9c9c4')
-    cone = f'M{n(cx - 22)} 376L{n(cx - 60)} 438V448H{n(cx + 60)}V438L{n(cx + 22)} 376Z'
-    m.add(f'<path d="{cone}" fill="#cdc296"/>')
-    m.add(f'<path d="M{n(cx - 9)} 376L{n(cx - 28)} 438V447H{n(cx - 12)}V438L{n(cx - 3)} 376Z" fill="#f1e9c6" stroke="none"/>')
-    m.add(f'<path d="M{n(cx - 60)} 438H{n(cx + 60)}" fill="none" stroke-width="{n(m.thin)}"/>')
-    mesh = m.weave('mesh', 10.5, 2.9, '#575242', '#e3dcc6', diag=True)
-    cy, R = 203.0, 191.0
-    m.add(f'<circle cx="{n(cx)}" cy="{cy}" r="{R}" fill="{NI}"/>')
-    m.add(f'<circle cx="{n(cx)}" cy="{cy}" r="{R - 12}" fill="{mesh}" stroke-width="{n(m.thin)}"/>')
-    m.screw(cx, cy - R + 6.5, 3.6, '#c4bda6')
-    CREAM = '#dcd9c8'
-    m.logo((36, 266, 502, 402), 3.4, (347, 628), CREAM, rot=True, thr=120)
-    m.logo((566, 300, 756, 370), 3.4, (347, 628), CREAM, rot=True, thr=120)
-    return m, 'mic-subzero-sz-r1', 'SubZero SZ-R1'
-
-
-MICS = dict(sm57=sm57, sm58=sm58, at2020=at2020, e906=e906, e609=e609, lct440=lct440, szr1=szr1, szr2=szr2)
-ORDER = ['sm57', 'sm58', 'e906', 'at2020', 'lct440', 'szr1', 'szr2']      # e609 is kept but no longer built: the captures use the e 906
+MICS = dict(sm57=sm57, sm58=sm58, at2020=at2020, e906=e906, e609=e609, lct440=lct440, szr2=szr2)
+ORDER = ['sm57', 'sm58', 'e906', 'at2020', 'lct440', 'szr2']      # e609 is kept but no longer built: the captures use the e 906
 META = {}
 
 

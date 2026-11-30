@@ -105,10 +105,10 @@ def apply(CFG, L):
 
     # --- Peavey Sheffield (chrome): six windows with a rolled lip
     H['sheffield'] = [('outline', '#d4d8da'), ('disc', 430, '#b9bec2'), ('line', 405), ('holes', 8, 445, 7, 0, '#55575a'), ('windows', '#1b1c1f'),
-                      ('term', 45, dict(leads=['M-30 -330C-52 -322 -58 -306 -58 -290', 'M30 -330C52 -322 58 -306 58 -290'], board=(50, -360, -307, '#1f2022'), bar=(94, -342, -327, '#1f2022'),
+                      ('term', 0, dict(leads=['M-30 -330C-52 -322 -58 -306 -58 -290', 'M30 -330C52 -322 58 -306 58 -290'], board=(50, -360, -307, '#1f2022'), bar=(94, -342, -327, '#1f2022'),
                                         rivet=(0, -318, 8, 7), pinhole=(0, -349, 3), arm=(36, 38, 11, 0, -352), tab=(33, 18, 30, -357))),
                       ('disc', 283, '#8b9196'), ('disc', 271, '#2c2d30')]
-    W['sheffield'] = win(dict(p=(298, 395, 16.2, 19.6, 14), sag=3, at=[45, 105, 165, 225, 285, 345], lip=(9, '#e6e9ea')))
+    W['sheffield'] = win(dict(p=(298, 395, 16.2, 19.6, 14), sag=3, at=[0, 60, 120, 180, 240, 300], lip=(9, '#e6e9ea')))      # terminals at 12 o'clock
 
     for k in CFG:
         CFG[k]['h'] = H[k]

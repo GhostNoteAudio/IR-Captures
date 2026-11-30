@@ -13,7 +13,7 @@ from infotext import MICS, SPEAKERS, MIC_FACTS, SPEAKER_FACTS
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = 'C:/Src/GhostNote/IR Captures'
-MIC_KEYS = ['SM57', 'SM58', 'e906', 'AT2020', 'LCT440', 'SZ-R1', 'SZ-R2']
+MIC_KEYS = ['SM57', 'SM58', 'e906', 'AT2020', 'LCT440', 'SZ-R2']
 DISTANCES = ['-2cm', '0cm', '2cm', '5cm', '10cm', 'Near']
 E = html.escape
 
