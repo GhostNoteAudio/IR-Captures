@@ -16,7 +16,7 @@ TMP = os.path.join(HERE, 'w2')
 os.makedirs(TMP, exist_ok=True)
 
 ORDER = ['v30', 'g12k', 'f25', 'pb', 'lcfr', 'silverbird', 'tornado', 'c1235', 'dv77', 'reaper', 'hesu', 'bluemarvel', 'sheffield']
-MICS = [('mic-shure-sm57', 'Shure SM57'), ('mic-shure-sm58', 'Shure SM58'), ('mic-sennheiser-e609', 'Sennheiser e 609 Silver'),
+MICS = [('mic-shure-sm57', 'Shure SM57'), ('mic-shure-sm58', 'Shure SM58'), ('mic-sennheiser-e906', 'Sennheiser e 906'),
         ('mic-audio-technica-at2020', 'Audio-Technica AT2020'), ('mic-lewitt-lct440-pure', 'Lewitt LCT 440 PURE'),
         ('mic-subzero-sz-r1', 'SubZero SZ-R1'), ('mic-subzero-sz-r2', 'SubZero SZ-R2')]
 NOTE = {'bluemarvel': 'Photo as taken; the drawing turns the frame so the terminals sit at the top'}

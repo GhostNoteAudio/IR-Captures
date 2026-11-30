@@ -44,36 +44,41 @@ def apply(CFG, L):
     def jterm(y):
         return dict(eyelets=[(36, y + 9, 5)], eyelet_fill='#0f1011', arm=(40, 48, 8, 14, y - 3), tab=(36, 16, 30, y))
 
-    jwin = win(dict(p=(290, 390, 20, 19.5, 20), at=SIX))
-    H['silverbird'] = [('outline', JF), ('line', 428), ('holes', 8, 453, 5.5, 0, '#9b9a94'), ('windows', JC), ('term', 0, jterm(-288)), ('disc', 262, '#202124')]
+    jwin = win(dict(p=(290, 390, 20, 19.5, 20), at=SIX, lip=(5, '#414247')))
+    JFL, JST, JRIB = '#3a3b3f', '#1d1e21', '#3d3e43'          # flange, the step down from it, the rib pressed into each leg
+    jbody = ([('outline', JFL), ('disc', 430, JST, 'thin soft'), ('disc', 416, JF, 'thin soft'), ('holes', 8, 445, 5.5, 0, '#9b9a94')]
+             + [('rect', a, 356, 18, 148, JRIB, 9, 'thin soft') for a in (30, 90, 150, 210, 270, 330)] + [('windows', JC)])
+    H['silverbird'] = jbody + [('term', 0, jterm(-288)), ('disc', 284, '#35363a', 'thin soft'), ('disc', 262, '#202124')]
     W['silverbird'] = jwin
-    H['tornado'] = [('outline', JF), ('line', 428), ('holes', 8, 453, 5.5, 0, '#9b9a94'), ('windows', JC), ('term', 0, jterm(-297)),
-                    ('disc', 283, JF), ('disc', 250, '#27282b'), ('disc', 205, '#1f2023')]
+    H['tornado'] = jbody + [('term', 0, jterm(-297)),
+                            ('disc', 283, '#35363a', 'thin soft'), ('disc', 250, '#27282b'), ('disc', 205, '#1f2023')]
     W['tornado'] = jwin
 
     # --- Eminence DV-77
     EF = '#2b2e33'
-    H['dv77'] = [('ears', 8, 0, 453, 15, EF), ('outline', EF), ('holes', 8, 451, 5.5, 0, '#a5a39c'), ('windows', '#1b1d21'),
+    H['dv77'] = ([('outline', '#3c4046'), ('disc', 421, '#1f2125', 'thin soft'), ('disc', 411, EF, 'thin soft'), ('holes', 8, 441, 5.5, 0, '#a5a39c')]
+                 + [('rect', a, 352, 16, 112, '#3a3e44', 8, 'thin soft') for a in (30, 90, 150, 210, 270, 330)] + [('windows', '#1b1d21'),
                  ('term', 0, dict(leads=['M-40 -309L-43 -286', 'M40 -309L43 -286'], board=(94, -360, -307, '#303236'), rivet=(0, -318, 9, 6), marks=(34, -327, '#9a9c9f'),
                                   arm=(36, 36, 9, 38, -352), tab=(31, 19, 36, -347))),
-                 ('disc', 276, '#1d1e21'), ('disc', 266, '#c3c6c4')]
-    W['dv77'] = win(dict(p=(294, 397, 19.5, 18, 22), at=SIX))
+                 ('disc', 276, '#1d1e21'), ('disc', 266, '#c3c6c4')])
+    W['dv77'] = win(dict(p=(294, 397, 19.5, 18, 22), at=SIX, lip=(5, '#43474e')))
 
     # --- Warehouse Reaper HP (gloss black, the cone reads lighter than the frame)
-    H['reaper'] = [('outline', '#161718'), ('line', 422), ('line', 398), ('holes', 8, 444, 7.5, 0, '#8f8d86'), ('windows', '#2c2d30'),
+    H['reaper'] = [('outline', '#26272a'), ('disc', 424, '#0c0d0e', 'thin soft'), ('disc', 400, '#191a1c', 'thin soft'), ('disc', 300, '#222326', 'thin soft'),
+                   ('holes', 8, 443, 7.5, 0, '#8f8d86'), ('windows', '#2c2d30'),
                    ('term', 0, dict(board=(114, -313, -258, '#cdd1d0'), marks=(36, -299), arm=(48, 36, 8, 0, -308), tab=(40, 16, 15, -312))),
                    ('disc', 267, '#c5c9c6')]
-    W['reaper'] = win(dict(p=(262, 372, 31, 30, 24), at=FOUR))
+    W['reaper'] = win(dict(p=(262, 372, 31, 30, 24), at=FOUR, lip=(5, '#3b3c41')))
 
     # --- Hesu Demon
-    H['hesu'] = [('outline', '#272829'), ('line', 420), ('holes', 4, 446, 7, 45, '#9b9a94'), ('windows', '#18191b'),
+    H['hesu'] = [('outline', '#37383b'), ('disc', 424, '#18191b', 'thin soft'), ('disc', 408, '#28292c', 'thin soft'), ('holes', 4, 443, 7, 45, '#9b9a94'), ('windows', '#18191b'),
                  ('term', 0, dict(leads=['M-28 -323L-31 -302', 'M28 -323L31 -302'], board=(96, -342, -322, '#e6e6e2'), screw=(0, -332, 7),
                                   arm=(42, 32, 13, 0, -333), tab=(32, 17, 33, -338), solder=(32, -331, 8))),
-                 ('disc', 290, '#333436')]
-    W['hesu'] = win(dict(p=(312, 372, 28, 28, 18), at=FOUR))
+                 ('disc', 300, '#3a3b3f', 'thin soft'), ('disc', 284, '#2a2b2e', 'thin soft')]
+    W['hesu'] = win(dict(p=(312, 372, 28, 28, 18), at=FOUR, lip=(5, '#3e3f43')))
 
     # --- Fane LCFR-150 (matte gasket rim with small mounting tabs, gloss pressed basket)
-    H['lcfr'] = [('ears', 8, 0, 455, 14, '#3a3b3d'), ('outline', '#3a3b3d'), ('disc', 425, '#131415'), ('holes', 8, 452, 5.5, 0, '#a09f99'), ('windows', '#2b2c2f')]
+    H['lcfr'] = [('outline', '#3a3b3d'), ('disc', 425, '#131415'), ('holes', 8, 442.5, 5.5, 0, '#a09f99'), ('windows', '#2b2c2f')]
     H['lcfr'] += [('dot', a, sx * 25, -268, 2.8, '#6b6b68', 'ns') for a in (90, 270) for sx in (-1, 1)]
     H['lcfr'] += [('term', 180, dict(board=(100, -313, -260, '#5b5d60'), eyelets=[(30, -277, 8)], marks=(13, -297, '#c3c5c7'),
                                      arm=(41, 38, 9, 0, -319), tab=(35, 13, 30, -313), solder=(35, -302, 6.5))),
@@ -82,12 +87,12 @@ def apply(CFG, L):
 
     # --- Peavey Blue Marvel
     BF = '#2b2c2f'
-    H['bluemarvel'] = [('outline', BF), ('line', 425), ('line', 402), ('holes', 8, 447, 7, 0, '#9b9a94'), ('windows', '#1b1c1f')]
-    H['bluemarvel'] += [('rect', a, 318, 50, 30, '#202124', 4) for a in (45, 135, 225, 315)]
+    H['bluemarvel'] = [('outline', '#3b3d42'), ('disc', 426, '#1c1d20', 'thin soft'), ('disc', 404, BF, 'thin soft'), ('holes', 8, 444, 7, 0, '#9b9a94'), ('windows', '#1b1c1f')]
+    H['bluemarvel'] += [('rect', a, 318, 50, 30, '#1b1c1f', 4) for a in (45, 135, 225, 315)]
     H['bluemarvel'] += [('term', 90, dict(leads=['M-38 -275L-41 -258', 'M38 -275L41 -258'], board=(95, -322, -273, '#1d1e20'), rivet=(0, -285, 8, 6), marks=(34, -297, '#8a8c8f'),
                                           arm=(35, 34, 9, 40, -318), tab=(30, 18, 34, -316))),
-                        ('disc', 262, '#1c1d20'), ('disc', 228, '#b7bcc0')]
-    W['bluemarvel'] = win(dict(p=(287, 350, 27, 25, 18), at=[0, 180]), dict(p=(268, 369, 30, 29, 22), at=[90, 270]))
+                        ('disc', 262, '#17181a'), ('disc', 247, '#2a2b2f', 'thin soft'), ('disc', 228, '#b7bcc0')]
+    W['bluemarvel'] = win(dict(p=(287, 350, 27, 25, 18), at=[0, 180], lip=(5, '#3f4146')), dict(p=(268, 369, 30, 29, 22), at=[90, 270], lip=(5, '#3f4146')))
 
     # --- Jensen CH 12/35 (ribbed vintage-style basket with concentric slots)
     CF, RIB = '#40595f', '#4d6a70'
@@ -99,7 +104,7 @@ def apply(CFG, L):
                      dict(p=(342, 392, 21, 21, 24), at=[0]), dict(p=(264, 312, 22, 22, 22), at=[0]))
 
     # --- Peavey Sheffield (chrome): six windows with a rolled lip
-    H['sheffield'] = [('outline', '#d4d8da'), ('disc', 430, '#b9bec2'), ('line', 405), ('holes', 8, 436, 7, 0, '#55575a'), ('windows', '#1b1c1f'),
+    H['sheffield'] = [('outline', '#d4d8da'), ('disc', 430, '#b9bec2'), ('line', 405), ('holes', 8, 445, 7, 0, '#55575a'), ('windows', '#1b1c1f'),
                       ('term', 45, dict(leads=['M-30 -330C-52 -322 -58 -306 -58 -290', 'M30 -330C52 -322 58 -306 58 -290'], board=(50, -360, -307, '#1f2022'), bar=(94, -342, -327, '#1f2022'),
                                         rivet=(0, -318, 8, 7), pinhole=(0, -349, 3), arm=(36, 38, 11, 0, -352), tab=(33, 18, 30, -357))),
                       ('disc', 283, '#8b9196'), ('disc', 271, '#2c2d30')]

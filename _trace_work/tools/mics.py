@@ -256,6 +256,48 @@ def e609():
     return m, 'mic-sennheiser-e609', 'Sennheiser e 609 Silver'
 
 
+def e906():
+    """Sennheiser e 906, the side with the round "e" painted on the grille, the name plate and the presence switch.
+    Same shell as the e 609 (same published dimensions, same silhouette in the product photos), so it uses that outline."""
+    m = Mic('e906')
+    cx = m.cx
+    FR, BODY, HL, SH = '#1b1c1f', '#2a2b2f', '#44464b', '#1a1b1e'
+    WHITE = '#f3f4f5'
+    mesh = m.weave('mesh', 9.2, 2.6, '#0f1013', '#7d8695')
+    wmesh = m.weave('wmesh', 9.2, 3.3, '#1d1e22', WHITE)           # the same weave with the wires painted white
+    m.section(456, m.y1, BODY, HL, SH, rnd=8)
+    m.section(404, 458, '#232427', None, SH, rnd=6)
+    m.section(m.y0, 406, FR, rnd=26, eps=0.5)
+    P = m.poly(m.y0, 404, 0.5)                                   # grille: the frame outline pulled in by the width of the bezel
+    yc = (m.y0 + 404) / 2
+    q = np.stack([cx + (P[:, 0] - cx) * (1 - 9.5 / 158), yc + (P[:, 1] - yc) * (1 - 9.5 / 197)], 1)
+    m.add(f'<path d="{smooth_path(q, 38, 22, 1)}" fill="{mesh}" stroke-width="{n(m.thin)}"/>')
+
+    # round "e": a white disc with the letter left dark, set right of centre (sizes measured on the product photo, mic/e906_grille.jpg)
+    R, ly = 95.0, 212.4
+    loops, _ = txt.text_loops('e', 'Arial-Bold', 100)
+    pts = np.vstack(loops)
+    (ex0, ey0), (ex1, ey1) = pts.min(0), pts.max(0)
+    k = 104.2 / (ey1 - ey0)                                      # letter height
+    tx, ty = cx - 12.3 + (94.8 - (ex1 - ex0) * k) / 2 - ex0 * k, ly - 45.6 - ey0 * k
+    d = f'M{n(cx - R)} {n(ly)}a{n(R)} {n(R)} 0 1 0 {n(2 * R)} 0a{n(R)} {n(R)} 0 1 0 {n(-2 * R)} 0Z'
+    for lp in loops:
+        d += 'M' + 'L'.join(f'{n(x * k + tx)} {n(y * k + ty)}' for x, y in lp) + 'Z'
+    m.add(f'<path d="{d}" fill="{wmesh}" fill-rule="evenodd" stroke="none"/>')
+
+    # name plate: traced from the close-up (mic/e906_logo.jpg)
+    m.logo((165, 72, 648, 148), 2.764, (cx - 1.8, 509.4), WHITE, white=True, thr=150, min_area=6, eps=0.45)
+
+    # presence switch: slot, knob, and the three response marks beside it
+    sy = 505.6
+    m.add(f'<rect x="{n(cx - 6.9)}" y="{n(sy - 26)}" width="13.8" height="52" rx="6.9" fill="#0b0c0e" stroke="#4a4c50" stroke-width="{n(m.thin)}"/>')
+    m.add(f'<rect x="{n(cx - 4.9)}" y="{n(sy - 5.8)}" width="9.8" height="11.6" rx="1" fill="#e9eaeb" stroke="none"/>')
+    marks = (f'M{n(cx - 27.5)} {n(sy - 11.6)}H{n(cx - 16.6)}L{n(cx - 8.9)} {n(sy - 17.4)}M{n(cx - 27.5)} {n(sy)}H{n(cx - 9.2)}'
+             f'M{n(cx - 27.5)} {n(sy + 11.6)}H{n(cx - 16.6)}L{n(cx - 8.9)} {n(sy + 17.8)}')
+    m.add(f'<path d="{marks}" fill="none" stroke="#dfe0e1" stroke-width="{n(m.thin)}"/>')
+    return m, 'mic-sennheiser-e906', 'Sennheiser e 906'
+
+
 def lct440():
     m = Mic('lct440')
     cx = m.cx
@@ -331,8 +373,8 @@ def szr1():
     return m, 'mic-subzero-sz-r1', 'SubZero SZ-R1'
 
 
-MICS = dict(sm57=sm57, sm58=sm58, at2020=at2020, e609=e609, lct440=lct440, szr1=szr1, szr2=szr2)
-ORDER = ['sm57', 'sm58', 'e609', 'at2020', 'lct440', 'szr1', 'szr2']
+MICS = dict(sm57=sm57, sm58=sm58, at2020=at2020, e906=e906, e609=e609, lct440=lct440, szr1=szr1, szr2=szr2)
+ORDER = ['sm57', 'sm58', 'e906', 'at2020', 'lct440', 'szr1', 'szr2']      # e609 is kept but no longer built: the captures use the e 906
 META = {}
 
 
