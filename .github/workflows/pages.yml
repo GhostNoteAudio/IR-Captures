@@ -1,10 +1,13 @@
-# Publishes the capture app (only the capture-app folder) to GitHub Pages at https://capture-assist.ghostnoteaudio.uk
-name: Deploy capture app
+# Publishes the site to GitHub Pages at https://ghostnoteaudio.github.io/IR-Captures/
+#   /              index.html, the notes on the IR pack
+#   /capture-app/  the capture app
+# The captures themselves are not part of the site.
+name: Deploy site
 
 on:
   push:
     branches: [main]
-    paths: ['capture-app/**', '.github/workflows/pages.yml']
+    paths: ['index.html', 'capture-app/**', '.github/workflows/pages.yml']
   workflow_dispatch:
 
 permissions:
@@ -25,10 +28,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          sparse-checkout: capture-app # skip the captures: the app is all that is published
+          sparse-checkout: capture-app # files at the top level (index.html) always come along; the capture folders do not
+      - name: Assemble the site
+        run: |
+          mkdir _site
+          cp index.html _site/
+          cp -r capture-app _site/capture-app
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: capture-app
+          path: _site
       - id: deployment
         uses: actions/deploy-pages@v4

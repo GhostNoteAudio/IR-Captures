@@ -2,7 +2,7 @@
 
 One self-contained page (every drawing embedded as a data URI, figures inline, no outside files or fonts):
 
-  <project>/README.html             full document
+  <project>/index.html              full document (the GitHub Pages front page)
   <here>/ir-pack-readme.html        the same page without the document skeleton, for publishing as an artifact
 
 The words live in infotext.py; the counts in the header are read from Data-Wav each time this runs.
@@ -193,6 +193,6 @@ BODY = f'''<main>
 full = ('<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n'
         + HEAD + '</head>\n<body>\n' + BODY + '</body>\n</html>\n')
 assert ' src="graphics/' not in full
-open(f'{ROOT}/README.html', 'w', encoding='utf-8').write(full)
+open(f'{ROOT}/index.html', 'w', encoding='utf-8').write(full)
 open(os.path.join(HERE, 'ir-pack-readme.html'), 'w', encoding='utf-8').write(HEAD + BODY)
-print(f'README written: {len(full) / 1e6:.1f} MB, {total} IRs in {len(folders)} folders, {full.count("data:image")} embedded drawings')
+print(f'index.html written: {len(full) / 1e6:.1f} MB, {total} IRs in {len(folders)} folders, {full.count("data:image")} embedded drawings')
