@@ -92,6 +92,12 @@ SPEAKERS = [
          text=['The chrome-framed Sheffield speaker that Peavey designed for its Triple XXX cabinets in the early 2000s, made in the USA. Peavey\'s literature gives it no model number. '
                'The Triple XXX 4×12 holds four of them and is rated at 400 W. Peavey says the cabinets emphasise the low end while letting the mids and highs through, for tight rhythm playing and thick chords.'],
          specs=[('Impedance', '16 Ω'), ('Power', '50 to 100 W, sources differ'), ('Era', 'early 2000s')]),
+    # No captures yet (2026-11-30): when they are added, set folder= and cab= here, move the facts to SPEAKER_FACTS and drop pending.
+    dict(folder=None, pending=True, cab=None, name='Eminence Karnivore', file='speaker-eminence-karnivore',
+         text=['Eminence\'s signature speaker for metal producer Kristian Kohle, made in Eminence, Kentucky. Eminence describes a tight low end, '
+               'a thick, vocal midrange and an extended top end that cuts through a dense mix without turning brittle.'],
+         specs=[],
+         facts=[('Impedance', '8 or 16 Ω'), ('Power', '60 W'), ('Sensitivity', '98.6 dB'), ('Resonance', '77 Hz'), ('Range', '70 Hz – 5.2 kHz')]),
 ]
 
 SOURCES = [
@@ -122,6 +128,8 @@ SOURCES = [
     ('SICA, Jensen JCH 12/35 datasheet (2005)', 'https://www.jukebox-revival.eu/images/pdf/1673610353_ZJ06200.pdf'),
     ('Jensen MOD 12-35, product page', 'http://www.jensentone.com/mod-series/mod-12-35'),
     ('Eminence DV-77, product page', 'https://eminence.com/products/dv-77-12-mick-thomson-signature-speaker'),
+    ('Eminence Karnivore, product page', 'https://eminence.com/products/karnivore-by-kristian-kohle-16o-copy'),
+    ('Parts Express, Eminence Karnivore listing', 'https://www.parts-express.com/Eminence-Karnivore-by-Kristian-Kohle-12-Guitar-Speaker-8-Ohm-290-5666'),
     ('WGS Reaper HP, product page', 'https://wgsusa.com/ReaperHP'),
     ('WGS Reaper, product page', 'https://wgsusa.com/Reaper'),
     ('Hesu Demon, product page', 'https://hesu-amps.com/product/hesu-demon-12-speaker/'),

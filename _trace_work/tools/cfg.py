@@ -65,3 +65,6 @@ cfg_fix3.apply(CFG, L)
 
 import cfg_h2
 cfg_h2.apply(CFG, L)
+
+import cfg_karnivore
+cfg_karnivore.apply(CFG)

@@ -569,6 +569,63 @@ def sheffield():
     return ''.join(o)
 
 
+# ------------------------------------------------------------------ Eminence Karnivore: artwork separated by colour, small type reset
+@art('karnivore')
+def karnivore():
+    rgb = label_px('karnivore')
+    k = 1000.0 / LR
+    r_, g_, b_ = rgb[..., 0], rgb[..., 1], rgb[..., 2]
+    V = lambda v: (v * LS / 900.0 - LS / 2) * k                 # the 900 px label view -> label units
+    RED_D, RED_L, YELLOW, WHITE = '#8e1518', '#e0251d', '#f4e736', '#f6f5f1'
+    o = []
+    # small type is set again below, so it is kept out of the traces (boxes in the 900 px view)
+    typ = np.zeros(rgb.shape[:2], bool)
+    for x0, y0, x1, y1 in ((262, 546, 668, 648), (340, 722, 590, 770)):
+        typ[int(y0 * LS / 900):int(y1 * LS / 900), int(x0 * LS / 900):int(x1 * LS / 900)] = True
+    yellow = blur(np.minimum(r_, g_) - b_, 0.8)
+    white = blur(rgb.min(2), 0.8)
+    red = blur(r_ - np.maximum(g_, b_), 0.9)
+    # the forest: every red area, with the brighter reds on top; the lettering sits on it, so red runs on underneath the letters
+    under = (blur(((yellow > 70) | (white > 150)).astype(np.float32), 3.0) > 0.25)
+    near_red = blur((red > 60).astype(np.float32), 9.0) > 0.42
+    redf = np.where(under & near_red, 60.0, red - 52.0)
+    # behind the small type the red is estimated from the pixels between the letters, so the text leaves no holes and no box
+    letters = blur(((white > 115) | (yellow > 55)).astype(np.float32), 1.6) > 0.08
+    wgt = (~letters).astype(np.float32)
+    est = blur(red * wgt, 4.0) / np.maximum(blur(wgt, 4.0), 0.05)
+    redf = np.where(typ, est - 52.0, redf)
+    redf[int(700 * LS / 900):] = -60.0                          # below the artwork there is only a reflection of the frame
+    d, c1 = lab_trace(redf, rmax=0.925, eps=0.6, min_area=22, small=0, dmax=3.0)
+    o.append(P(d, RED_D, ' fill-rule="evenodd"'))
+    est_r = blur(r_ * wgt, 4.0) / np.maximum(blur(wgt, 4.0), 0.05)
+    bright = np.where(under, -60.0, np.minimum(red - 52.0, blur(r_, 0.9) - 172.0))
+    bright = np.where(typ, np.minimum(est - 52.0, est_r - 172.0), bright)
+    d, c2 = lab_trace(bright, rmax=0.925, eps=0.6, min_area=30, small=0, dmax=3.0)
+    o.append(P(d, RED_L, ' fill-rule="evenodd"'))
+    # lettering: KARNIVORE (yellow), THE and the crown (white)
+    d, c3 = lab_trace(np.where(typ, -60.0, yellow - 80.0), rmax=0.925, eps=0.5, min_area=14, small=0, dmax=3.0)
+    o.append(P(d, YELLOW, ' fill-rule="evenodd"'))
+    d, c4 = lab_trace(np.where(typ, -60.0, white - 150.0), rmax=0.925, eps=0.45, min_area=20, small=0, dmax=2.5)
+    o.append(P(d, WHITE, ' fill-rule="evenodd"'))
+    # small type, reset
+    T = txt.text
+    VB = 'Verdana-Bold'
+    cap1, cap2 = 15.5 * LS / 900.0 * k, 14.5 * LS / 900.0 * k
+    w = lambda a, b: (b - a) * LS / 900.0 * k
+    d = T('TOTAL DARKNESS, TOTAL KARNAGE', VB, cap1, V(465), V(572), 'middle', txt.fit('TOTAL DARKNESS, TOTAL KARNAGE', VB, cap1, w(283, 647)))
+    d += T('BROUGHT TO YOU BY', VB, cap2, V(478.5), V(614), 'middle', txt.fit('BROUGHT TO YOU BY', VB, cap2, w(370, 587)))
+    d += T('AND', VB, cap2, V(567.5), V(637.5), 'middle', txt.fit('AND', VB, cap2, w(547, 588)))
+    o.append(P(d, WHITE))
+    o.append(P(T('KRISTIAN KOHLE', VB, cap2, V(449), V(637.5), 'middle', txt.fit('KRISTIAN KOHLE', VB, cap2, w(357, 541))), YELLOW))
+    SERIF = 'Times-New-Roman'
+    capE = 27.0 * LS / 900.0 * k
+    d = T('EMINENCE', SERIF, capE, V(459), V(757), 'middle', txt.fit('EMINENCE', SERIF, capE, w(358, 560)))
+    d += T('®', 'Arial', capE * 0.26, V(569), V(737), 'middle')
+    o.append(P(d, WHITE))
+    print(f'   karnivore: red {c1}, bright {c2}, yellow {c3}, white {c4} shapes')
+    return ''.join(o)
+
+
 # ------------------------------------------------------------------ Celestion Vintage 30: the tail of the "g" is lost in glare on the photo, so it is redrawn
 @art('v30')
 def v30():

@@ -29,22 +29,24 @@ total = sum(count.values())
 for d in folders:
     for f in os.listdir(f'{ROOT}/Data-Wav/{d}'):
         assert any(f.startswith(k + '-') for k in MIC_KEYS), f
-assert {s['folder'] for s in SPEAKERS} == set(folders) == set(SPEAKER_FACTS), set(folders) ^ {s['folder'] for s in SPEAKERS}
+assert {s['folder'] for s in SPEAKERS if s['folder']} == set(folders) == set(SPEAKER_FACTS), set(folders) ^ {s['folder'] for s in SPEAKERS if s['folder']}
 
 zchart, chart = infofig.impedance_charts()
 diagram = infofig.position_diagram()
 
 
-def card(kind, file, name, facts, alt):
+def card(kind, file, name, facts, alt, note=''):
     items = ''.join(f'<li><span>{E(k)}:</span> {E(v)}</li>' for k, v in facts)
+    note = f'<p class="soon">{E(note)}</p>' if note else ''
     return (f'<article class="item {kind}"><div class="plate"><img src="{svg(file)}" alt="{E(alt)}"></div>'
-            f'<div class="body"><h3>{E(name)}</h3><ul class="speclist">{items}</ul></div></article>')
+            f'<div class="body"><h3>{E(name)}</h3>{note}<ul class="speclist">{items}</ul></div></article>')
 
 
 cab_lists = ''.join(f'<div><h3>{E(title)}</h3><ul>' + ''.join(f'<li>{E(s["name"])}</li>' for s in SPEAKERS if s['cab'] == cab) + '</ul></div>'
                     for cab, title in (('1×12', '1×12 cabinet'), ('2×12', '2×12 cabinet')))
 mic_cards = ''.join(card('mic', MICS[k]['file'], MICS[k]['name'], MIC_FACTS[k], f'{MICS[k]["name"]}, drawing') for k in MIC_KEYS)
-spk_cards = ''.join(card('spk', s['file'], s['name'], SPEAKER_FACTS[s['folder']], f'{s["name"]}, rear view') for s in SPEAKERS)
+spk_cards = ''.join(card('spk', s['file'], s['name'], s.get('facts') or SPEAKER_FACTS[s['folder']], f'{s["name"]}, rear view',
+                         'Captures coming soon' if s.get('pending') else '') for s in SPEAKERS)
 
 HEAD = '''<title>IR Capture Notes</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -110,6 +112,7 @@ HEAD = '''<title>IR Capture Notes</title>
   .body { display:flex; flex-direction:column; gap:8px; min-width:0; }
   .speclist { font-size:14px; line-height:1.45; gap:2px; padding-left:1.15em; font-variant-numeric:tabular-nums; }
   .speclist span { color:var(--muted); }
+  .soon { font-size:13px; color:var(--accent); font-weight:600; }
   .charttitle { font-size:14px; font-weight:600; margin:2px 0 6px; }
   .scroll + .charttitle { margin-top:18px; }
   .cabs { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:14px 32px; max-width:760px; }
