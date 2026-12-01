@@ -13,7 +13,7 @@ positions and distances, how the captures were made, and the two sets of impulse
 | `Data-Wav/` | The impulse responses as measured, one folder per speaker and cabinet size |
 | `Data-Wav-Impedance-Corrected/` | The same impulse responses with the effect of the speaker's impedance on a valve amplifier added |
 | `Data-Spectrum/` | The averaged spectrum of each capture, from which the impulse responses are made |
-| `capture-app/` | The browser app used to make the captures ([open it](https://ghostnoteaudio.github.io/IR-Captures/capture-app/)) |
+| `capture-assist/` | The browser app used to make the captures ([open it](https://ghostnoteaudio.github.io/IR-Captures/capture-assist/)) |
 | `tools/` | Python scripts that build minimum-phase impulse responses from the spectra and apply the impedance correction |
 | `graphics/`, `Images/` | Drawings of the speakers and microphones used on the notes page, and the speaker photos they were traced from |
 
@@ -23,5 +23,5 @@ dust cap, turned 45° towards the cone, 2 cm from the baffle.
 ## Running the capture app locally
 
 The app needs `http://localhost` or HTTPS for microphone and folder access, so it cannot be opened straight from the file.
-Run `capture-app/start-capture-app.command` (macOS) or `capture-app/start-capture-app.bat` (Windows); both need Python 3.
+Run `capture-assist/start-capture-app.command` (macOS) or `capture-assist/start-capture-app.bat` (Windows); both need Python 3.
 Folder saving works in Chrome and Edge.

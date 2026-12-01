@@ -80,6 +80,8 @@ HEAD = '''<title>IR Capture Notes</title>
   code { font-family:var(--mono); font-size:0.9em; overflow-wrap:anywhere; }
   a { color:var(--accent); }
   a:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .app-link { margin:18px 0 0; font-size:15px; color:var(--muted); }
+  .app-link a { display:inline-block; margin-right:10px; padding:7px 14px; border-radius:7px; background:var(--accent); color:var(--on-accent); font-weight:600; text-decoration:none; }
   .facts { display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:1px; margin:0; background:var(--line); border:1px solid var(--line); border-radius:10px; overflow:hidden; }
   .facts div { background:var(--surface); padding:12px 14px; min-width:0; }
   .facts dt { font-size:12px; color:var(--muted); }
@@ -136,6 +138,7 @@ BODY = f'''<main>
     <div><dt>Length</dt><dd>2,048 samples</dd></div>
     <div><dt>Phase</dt><dd>Minimum phase</dd></div>
   </dl>
+  <p class="app-link"><a href="capture-assist/">Open the Speaker Capture Assistant</a>The browser app the captures were made with.</p>
 </header>
 
 <section id="speakers">

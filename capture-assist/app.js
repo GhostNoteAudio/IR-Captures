@@ -1,4 +1,4 @@
-// Speaker Capture: work through a list of microphone positions, playing a burst of white noise for each and saving what the
+// Speaker Capture Assistant: work through a list of microphone positions, playing a burst of white noise for each and saving what the
 // microphone hears as a WAV file. Based on Capture Assistant (same noise source, same 24-bit WAV writer, same averaged spectrum).
 
 // ===== What gets captured =====
