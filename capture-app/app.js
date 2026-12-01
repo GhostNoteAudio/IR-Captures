@@ -15,7 +15,7 @@ const BASE_POSITIONS = ['Centre', 'CentreOffset', 'CapEdge', 'ConeMid', 'ConeEdg
 const POSITIONS = [...BASE_POSITIONS, ...BASE_POSITIONS.map((p) => p + '45')];
 const DISTANCES = ['Near', '-2cm', '0cm', '2cm', '5cm', '10cm']; // closest first
 // Near and -2cm are only captured with the SM57 and SM58. In the existing pack they also stop short of the outer cone:
-// Near at the centre, centre offset and cap edge; -2cm everywhere except the cone edge. The checkbox lifts that limit.
+// Near at the centre, centre offset and cap edge; -2cm everywhere except the cone edge.
 const NEAR_POSITIONS = new Set(['Centre', 'CentreOffset', 'CapEdge']);
 const MINUS2_SKIP = new Set(['ConeEdge']);
 
@@ -28,9 +28,10 @@ const FFT_SIZE = 16384;
 const $ = (id) => document.getElementById(id);
 const els = {
   status: $('status'), input: $('inputDevice'), channel: $('inputChannel'), channelField: $('channelField'), output: $('outputDevice'),
+  outChannel: $('outputChannel'), outChannelField: $('outChannelField'),
   volume: $('volume'), volumeLabel: $('volumeLabel'), connect: $('connectBtn'), meterFill: $('meterFill'), meterLabel: $('meterLabel'),
   speaker: $('speakerName'), cab: $('cabSize'), mic: $('mic'), order: $('order'), folderBtn: $('folderBtn'), folderLabel: $('folderLabel'),
-  voice: $('voice'), voiceState: $('voiceState'), allCombos: $('allCombos'), next: $('next'), nextLabel: $('nextLabel'), nextName: $('nextName'),
+  voice: $('voice'), voiceState: $('voiceState'), next: $('next'), nextLabel: $('nextLabel'), nextCount: $('nextCount'), nextName: $('nextName'),
   nextFile: $('nextFile'), barFill: $('barFill'), list: $('list'), canvas: $('spectrum'), graphTitle: $('graphTitle'), graphInfo: $('graphInfo'),
 };
 
@@ -49,7 +50,8 @@ function loadUi() {
 function saveUi() {
   const ui = {
     speaker: els.speaker.value, cab: els.cab.value, mic: els.mic.value, order: els.order.value, volume: els.volume.value,
-    voice: els.voice.checked, allCombos: els.allCombos.checked, input: els.input.value, output: els.output.value, channel: els.channel.value,
+    voice: els.voice.checked, input: els.input.value, output: els.output.value, channel: els.channel.value,
+    outChannel: savedOutChannel,
   };
   try { localStorage.setItem(STORE_KEY, JSON.stringify(ui)); } catch { /* storage unavailable: nothing to do */ }
 }
@@ -63,7 +65,6 @@ function setStatus(text, kind = '') {
 function allowed(mic, pos, dist) {
   if (dist !== 'Near' && dist !== '-2cm') return true;
   if (!mic.close) return false;
-  if (els.allCombos.checked) return true;
   const base = pos.replace(/45$/, '');
   return dist === 'Near' ? NEAR_POSITIONS.has(base) : !MINUS2_SKIP.has(base);
 }
@@ -112,6 +113,7 @@ function renderNext() {
   const row = rows[selected];
   els.next.classList.toggle('rec', busy);
   els.nextLabel.textContent = busy ? 'Capturing' : row && done.has(row.file) ? 'Next (already saved, will be replaced)' : 'Next';
+  els.nextCount.textContent = rows.length ? `${selected + 1}/${rows.length}` : '';
   els.nextName.textContent = row ? `${row.pos} · ${row.dist}` : '–';
   const folder = speakerFolder();
   els.nextFile.textContent = row ? (folder ? folder + ' / ' : '') + row.file : '';
@@ -226,7 +228,9 @@ async function saveWav(name, blob) {
 
 // ===== Audio =====
 let ctx = null, stream = null, sourceNode = null, splitter = null, channelNode = null, analyser = null, workletNode = null, speechDest = null;
+let outMerger = null;
 let pendingBurst = null;
+let savedOutChannel = '0'; // the output channel last chosen, kept even while the current device has fewer channels
 
 async function listDevices() {
   if (!navigator.mediaDevices?.enumerateDevices) return;
@@ -251,6 +255,28 @@ async function applyOutput() {
   } else if (els.output.value) {
     setStatus('This browser cannot choose the output device; the noise plays through the system default output.', 'warn');
   }
+  routeOutput();
+}
+
+// Sends the mono noise to one output channel of the device. The destination is opened with all of the device's channels
+// (e.g. 4 on a MOTU M4) and read as discrete channels, so nothing is up- or down-mixed into the others.
+function routeOutput() {
+  if (!ctx || !workletNode) return;
+  const dest = ctx.destination;
+  const n = Math.max(1, dest.maxChannelCount || 2);
+  try { dest.channelCount = n; dest.channelCountMode = 'explicit'; dest.channelInterpretation = 'discrete'; }
+  catch { /* the device refused this channel count: keep what it has */ }
+  const count = dest.channelCount;
+  els.outChannel.textContent = '';
+  for (let c = 0; c < count; c++) els.outChannel.appendChild(new Option(count === 2 ? `${c + 1} (${c ? 'right' : 'left'})` : String(c + 1), String(c)));
+  const ch = Math.min(Number(savedOutChannel) || 0, count - 1);
+  els.outChannel.value = String(ch);
+  els.outChannelField.hidden = count < 2;
+  try { workletNode.disconnect(); } catch { /* not connected yet */ }
+  if (outMerger) { try { outMerger.disconnect(); } catch { /* not connected */ } }
+  outMerger = ctx.createChannelMerger(count);
+  workletNode.connect(outMerger, 0, ch);
+  outMerger.connect(dest);
 }
 
 function routeChannel() {
@@ -279,7 +305,7 @@ async function connectAudio() {
     workletNode.port.onmessage = (ev) => {
       if (ev.data?.type === 'done' && pendingBurst) { const p = pendingBurst; pendingBurst = null; p.resolve(new Float32Array(ev.data.buffer)); }
     };
-    workletNode.connect(ctx.destination); // mono out; the worklet is silent between bursts and never passes the input through
+    // mono out, routed to the chosen channel by routeOutput(); the worklet is silent between bursts and never passes the input through
     channelNode = ctx.createGain();
     channelNode.channelCount = 1; channelNode.channelCountMode = 'explicit';
     analyser = ctx.createAnalyser(); analyser.fftSize = 2048;
@@ -453,6 +479,16 @@ function drawSpectrum() {
     if (c === 0) g.moveTo(L + c, y); else g.lineTo(L + c, y);
   }
   g.strokeStyle = color('--accent'); g.lineWidth = 2 * dpr; g.lineJoin = 'round'; g.stroke();
+  if (lastSpectrum.name) {
+    // which capture this is, in the top right corner of the plot
+    g.font = `600 ${15 * dpr}px ${color('--sans') || 'sans-serif'}`;
+    g.textAlign = 'right'; g.textBaseline = 'top';
+    const x = w - R - 10 * dpr, y = T + 8 * dpr, tw = g.measureText(lastSpectrum.name).width, pad = 6 * dpr;
+    g.fillStyle = color('--bg'); g.globalAlpha = 0.85;
+    g.fillRect(x - tw - pad, y - pad, tw + 2 * pad, 15 * dpr + 2 * pad);
+    g.globalAlpha = 1; g.fillStyle = color('--fg');
+    g.fillText(lastSpectrum.name, x, y);
+  }
 }
 
 // ===== Capture =====
@@ -501,7 +537,7 @@ async function go() {
     const peakDb = 20 * Math.log10(peak + 1e-9);
     const where = await saveWav(row.file, encodeWav24(clip, sr));
     done.add(row.file);
-    lastSpectrum = { mag: averageSpectrum(clip, FFT_SIZE), sampleRate: sr };
+    lastSpectrum = { mag: averageSpectrum(clip, FFT_SIZE), sampleRate: sr, name: row.file.replace(/\.wav$/i, '') };
     els.graphTitle.textContent = `${row.pos} · ${row.dist}`;
     els.graphInfo.textContent = `${row.file} · peak ${peakDb.toFixed(1)} dBFS · delay ${Math.round((delay / sr) * 1000)} ms`;
     drawSpectrum();
@@ -624,8 +660,8 @@ function init() {
   if (ui.order) els.order.value = ui.order;
   if (ui.volume) els.volume.value = ui.volume;
   if (ui.channel) els.channel.value = ui.channel;
+  if (ui.outChannel) savedOutChannel = String(ui.outChannel);
   els.voice.checked = !!ui.voice;
-  els.allCombos.checked = !!ui.allCombos;
   const showVolume = () => { els.volumeLabel.textContent = Math.round(Number(els.volume.value) * 100) + '%'; };
   showVolume();
 
@@ -634,8 +670,9 @@ function init() {
   els.input.addEventListener('change', () => { saveUi(); if (ctx) connectAudio().catch((err) => setStatus(err.message || String(err), 'err')); });
   els.output.addEventListener('change', () => { saveUi(); applyOutput(); });
   els.channel.addEventListener('change', () => { saveUi(); routeChannel(); });
+  els.outChannel.addEventListener('change', () => { savedOutChannel = els.outChannel.value; saveUi(); routeOutput(); });
   els.folderBtn.addEventListener('click', chooseFolder);
-  for (const el of [els.cab, els.mic, els.order, els.allCombos]) el.addEventListener('change', () => { saveUi(); refreshList(el === els.order || el === els.allCombos); });
+  for (const el of [els.cab, els.mic, els.order]) el.addEventListener('change', () => { saveUi(); refreshList(el === els.order); });
   let typing = null;
   els.speaker.addEventListener('input', () => { saveUi(); renderNext(); clearTimeout(typing); typing = setTimeout(() => refreshList(true), 400); });
   els.voice.addEventListener('change', () => { saveUi(); restartVoice(); });
@@ -646,8 +683,8 @@ function init() {
     if (ev.code === 'Space' && !typingText && !ev.ctrlKey && !ev.altKey && !ev.metaKey) { ev.preventDefault(); if (!ev.repeat) go(); }
     else if ((ev.key === 'ArrowDown' || ev.key === 'ArrowUp') && !typingText && tag !== 'SELECT' && tag !== 'INPUT') { ev.preventDefault(); select(selected + (ev.key === 'ArrowDown' ? 1 : -1)); }
   });
-  window.addEventListener('resize', drawSpectrum);
-  window.matchMedia?.('(prefers-color-scheme: dark)').addEventListener?.('change', drawSpectrum);
+  if (window.ResizeObserver) new ResizeObserver(() => drawSpectrum()).observe(els.canvas); // its height follows the window
+  else window.addEventListener('resize', drawSpectrum);
   navigator.mediaDevices?.addEventListener?.('devicechange', () => listDevices().catch(() => {}));
 
   listDevices().then(() => {
@@ -664,4 +701,4 @@ function init() {
 init();
 
 // Small hooks for checking the signal path without hardware (see the browser console): nothing in the page uses them.
-window.captureAppInternals = { go, repeat, skip, buildRows, findBurst, encodeWav24, averageSpectrum, drawSpectrum, setSpectrum: (mag, sampleRate) => { lastSpectrum = { mag, sampleRate }; drawSpectrum(); } };
+window.captureAppInternals = { go, repeat, skip, buildRows, findBurst, encodeWav24, averageSpectrum, drawSpectrum, setSpectrum: (mag, sampleRate, name) => { lastSpectrum = { mag, sampleRate, name }; drawSpectrum(); } };
