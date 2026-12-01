@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Speaker Capture</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <main>
+    <header class="top">
+      <h1>Speaker Capture</h1>
+      <div class="status" id="status" role="status" aria-live="polite">Connect the audio to begin.</div>
+    </header>
+
+    <section class="panel" aria-label="Audio devices">
+      <div class="field">
+        <label for="inputDevice">Input</label>
+        <select id="inputDevice"><option value="">Default input</option></select>
+      </div>
+      <div class="field narrow" id="channelField" hidden>
+        <label for="inputChannel">Channel</label>
+        <select id="inputChannel"><option value="0">1 (left)</option><option value="1">2 (right)</option></select>
+      </div>
+      <div class="field">
+        <label for="outputDevice">Output</label>
+        <select id="outputDevice"><option value="">Default output</option></select>
+      </div>
+      <div class="field narrow">
+        <label for="volume">Noise level <span id="volumeLabel" class="muted">20%</span></label>
+        <input id="volume" type="range" min="0" max="1" step="0.01" value="0.2">
+      </div>
+      <div class="field actions">
+        <button id="connectBtn" type="button" class="primary">Connect audio</button>
+        <div class="meter" title="Input level"><div class="meter-track"><div id="meterFill" class="meter-fill"></div></div><span id="meterLabel" class="muted">–∞ dB</span></div>
+      </div>
+    </section>
+
+    <section class="panel" aria-label="What is being captured">
+      <div class="field wide">
+        <label for="speakerName">Speaker</label>
+        <input id="speakerName" type="text" placeholder="e.g. Eminence Karnivore" autocomplete="off" spellcheck="false">
+      </div>
+      <div class="field narrow">
+        <label for="cabSize">Cabinet</label>
+        <select id="cabSize"><option>1x12</option><option>2x12</option><option>4x12</option></select>
+      </div>
+      <div class="field">
+        <label for="mic">Microphone</label>
+        <select id="mic"></select>
+      </div>
+      <div class="field">
+        <label for="order">List order</label>
+        <select id="order">
+          <option value="position">Each position, near to far</option>
+          <option value="distance">Each distance, every position</option>
+        </select>
+      </div>
+      <div class="field actions">
+        <button id="folderBtn" type="button">Choose folder</button>
+        <span id="folderLabel" class="muted">No folder chosen</span>
+      </div>
+      <div class="field checks">
+        <label><input id="voice" type="checkbox"> Listen for “Go”, “Repeat” and “Skip” <span id="voiceState" class="pill">off</span></label>
+        <label><input id="allCombos" type="checkbox"> Near and −2 cm at every position</label>
+      </div>
+    </section>
+
+    <section class="work">
+      <div class="listwrap">
+        <div class="next" id="next" aria-live="polite">
+          <div class="next-label" id="nextLabel">Next</div>
+          <div class="next-name" id="nextName">–</div>
+          <div class="next-file muted" id="nextFile"></div>
+          <div class="bar"><div id="barFill" class="bar-fill"></div></div>
+        </div>
+        <div class="list" id="list" role="listbox" aria-label="Captures to make" tabindex="0"></div>
+      </div>
+      <div class="graph">
+        <div class="graph-head"><h2 id="graphTitle">Spectrum</h2><span id="graphInfo" class="muted"></span></div>
+        <canvas id="spectrum" width="900" height="420"></canvas>
+        <p class="muted hint">Click a row to make it the next capture. Press the space bar, click Go, or say “Go” to capture it. Say “Repeat” to capture the previous one again, or “Skip” to move on without capturing. The folder for a speaker is named after the speaker and the cabinet size.</p>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
