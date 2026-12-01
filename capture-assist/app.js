@@ -1,5 +1,7 @@
 // Speaker Capture Assistant: work through a list of microphone positions, playing a burst of white noise for each and saving what the
-// microphone hears as a WAV file. Based on Capture Assistant (same noise source, same 24-bit WAV writer, same averaged spectrum).
+// microphone hears: the recording, its spectrum and a minimum-phase impulse response. The spectrum, the IR and the WAV writer
+// are Capture Assistant's own code (dsp.js is its file, unchanged), so the files match the ones it exported.
+import { computeSpectrum, applyFrequencySmoothing, buildMinimumPhaseIRFromMag, truncateAndWindowIR, encodeWav24 } from './dsp.js';
 
 // ===== What gets captured =====
 // Microphones in the order they are used. `id` is the prefix of the file name, matching the existing pack.
@@ -25,6 +27,17 @@ const TAIL_S = 0.6; // extra recording after the burst, to cover the delay throu
 const SAMPLE_RATE = 48000;
 const FFT_SIZE = 16384;
 
+// What can be saved for each capture. With a folder chosen, each kind goes in its own folder, then the speaker's:
+// "<chosen folder>/IR/<speaker> <cabinet>/SM57-Centre-0cm.wav". As downloads they share one folder, so the names differ, using
+// Capture Assistant's: the IR is "name.wav" and the recording "name.audio.wav".
+const OUTPUTS = [
+  { id: 'recording', box: 'saveRecording', word: 'recording', dir: 'Recording', ext: '.wav', download: '.audio.wav' },
+  { id: 'spectrum', box: 'saveSpectrum', word: 'spectrum', dir: 'Spectrum', ext: '.spectrum', download: '.spectrum' },
+  { id: 'ir', box: 'saveIr', word: 'IR', dir: 'IR', ext: '.wav', download: '.wav' },
+];
+const IR_LENGTHS = [1024, 2048, 4096, 8192]; // samples, as Capture Assistant's IR Size
+const IR_LENGTH_DEFAULT = 2048; // the length of the IRs in the pack
+
 const $ = (id) => document.getElementById(id);
 const els = {
   status: $('status'), input: $('inputDevice'), channel: $('inputChannel'), channelField: $('channelField'), output: $('outputDevice'),
@@ -32,18 +45,21 @@ const els = {
   volume: $('volume'), volumeLabel: $('volumeLabel'), connect: $('connectBtn'), meterFill: $('meterFill'), meterLabel: $('meterLabel'),
   speaker: $('speakerName'), cab: $('cabSize'), mic: $('mic'), order: $('order'), folderBtn: $('folderBtn'), folderLabel: $('folderLabel'),
   voice: $('voice'), voiceState: $('voiceState'), next: $('next'), nextLabel: $('nextLabel'), nextCount: $('nextCount'), nextName: $('nextName'),
+  saveRecording: $('saveRecording'), saveSpectrum: $('saveSpectrum'), saveIr: $('saveIr'), irLength: $('irLength'), smoothing: $('smoothing'), processBtn: $('processBtn'),
   nextFile: $('nextFile'), barFill: $('barFill'), list: $('list'), canvas: $('spectrum'), graphTitle: $('graphTitle'), graphInfo: $('graphInfo'),
 };
 
 // ===== State =====
-let rows = []; // { pos, dist, file }
+let rows = []; // { pos, dist, base }: base is the file name without its extension
 let selected = 0;
-let done = new Set(); // file names already captured for the current speaker folder
+let done = new Set(); // "<output id>/<base>" for every file that exists for the current speaker
 let busy = false;
+let processing = false; // true while spectrum files and IRs are being made from recordings; no capture starts meanwhile
 let rootDir = null; // FileSystemDirectoryHandle chosen by the user
 let lastSpectrum = null;
 
 const STORE_KEY = 'speaker-capture-ui';
+const SETTINGS_VERSION = 2; // 2: the smoothing default became 10 %, so a smoothing value stored before that is dropped
 function loadUi() {
   try { return JSON.parse(localStorage.getItem(STORE_KEY)) || {}; } catch { return {}; }
 }
@@ -52,6 +68,8 @@ function saveUi() {
     speaker: els.speaker.value, cab: els.cab.value, mic: els.mic.value, order: els.order.value, volume: els.volume.value,
     voice: els.voice.checked, input: els.input.value, output: els.output.value, channel: els.channel.value,
     outChannel: savedOutChannel,
+    saveRecording: els.saveRecording.checked, saveSpectrum: els.saveSpectrum.checked, saveIr: els.saveIr.checked,
+    irLength: els.irLength.value, smoothing: els.smoothing.value, v: SETTINGS_VERSION,
   };
   try { localStorage.setItem(STORE_KEY, JSON.stringify(ui)); } catch { /* storage unavailable: nothing to do */ }
 }
@@ -72,7 +90,7 @@ function allowed(mic, pos, dist) {
 function buildRows() {
   const mic = MICS.find((m) => m.id === els.mic.value) || MICS[0];
   const out = [];
-  const add = (pos, dist) => { if (allowed(mic, pos, dist)) out.push({ pos, dist, file: `${mic.id}-${pos}-${dist}.wav` }); };
+  const add = (pos, dist) => { if (allowed(mic, pos, dist)) out.push({ pos, dist, base: `${mic.id}-${pos}-${dist}` }); };
   if (els.order.value === 'distance') for (const dist of DISTANCES) for (const pos of POSITIONS) add(pos, dist);
   else for (const pos of POSITIONS) for (const dist of DISTANCES) add(pos, dist);
   return out;
@@ -83,12 +101,24 @@ function speakerFolder() {
   return name ? `${name} ${els.cab.value}` : '';
 }
 
+const wanted = () => OUTPUTS.filter((o) => els[o.box].checked);
+const doneKey = (o, base) => `${o.id}/${base}`;
+const wordList = (words) => (words.length < 2 ? words.join('') : words.slice(0, -1).join(', ') + ' and ' + words[words.length - 1]);
+
+// 'saved' when every ticked kind of file exists for the row, 'partly' when only some do.
+function rowState(row) {
+  const want = wanted();
+  const have = want.filter((o) => done.has(doneKey(o, row.base))).length;
+  return want.length && have === want.length ? 'saved' : have ? 'partly' : '';
+}
+
 function renderList() {
   const groupKey = els.order.value === 'distance' ? 'dist' : 'pos';
   els.list.textContent = '';
   rows.forEach((row, i) => {
+    const state = rowState(row);
     const el = document.createElement('div');
-    el.className = 'row' + (i === selected ? ' sel' : '') + (done.has(row.file) ? ' done' : '') + (i > 0 && rows[i - 1][groupKey] !== row[groupKey] ? ' group-start' : '');
+    el.className = 'row' + (i === selected ? ' sel' : '') + (state === 'saved' ? ' done' : '') + (i > 0 && rows[i - 1][groupKey] !== row[groupKey] ? ' group-start' : '');
     el.setAttribute('role', 'option');
     el.setAttribute('aria-selected', String(i === selected));
     el.dataset.index = String(i);
@@ -101,7 +131,7 @@ function renderList() {
       b.type = 'button'; b.className = 'go'; b.textContent = 'Go'; b.disabled = busy;
       b.addEventListener('click', (ev) => { ev.stopPropagation(); go(); });
       act.appendChild(b);
-    } else if (done.has(row.file)) act.textContent = 'saved';
+    } else act.textContent = state;
     el.append(num, pos, dist, act);
     el.addEventListener('click', () => select(i));
     els.list.appendChild(el);
@@ -112,11 +142,13 @@ function renderList() {
 function renderNext() {
   const row = rows[selected];
   els.next.classList.toggle('rec', busy);
-  els.nextLabel.textContent = busy ? 'Capturing' : row && done.has(row.file) ? 'Next (already saved, will be replaced)' : 'Next';
+  const state = row ? rowState(row) : '';
+  els.nextLabel.textContent = busy ? 'Capturing' : state ? `Next (${state === 'saved' ? 'already' : 'partly'} saved, will be replaced)` : 'Next';
   els.nextCount.textContent = rows.length ? `${selected + 1}/${rows.length}` : '';
   els.nextName.textContent = row ? `${row.pos} · ${row.dist}` : '–';
   const folder = speakerFolder();
-  els.nextFile.textContent = row ? (folder ? folder + ' / ' : '') + row.file : '';
+  const kinds = wanted().map((o) => o.word);
+  els.nextFile.textContent = row ? `${folder ? folder + ' / ' : ''}${row.base} · ${kinds.length ? 'saves the ' + wordList(kinds) : 'nothing is ticked to save'}` : '';
 }
 
 function select(i, scroll = true) {
@@ -134,17 +166,17 @@ function refreshList(keepSelection = false) {
 }
 
 async function rebuildList(keepSelection) {
-  const current = keepSelection && rows[selected] ? rows[selected].file : null;
+  const current = keepSelection && rows[selected] ? rows[selected].base : null;
   rows = buildRows();
   await scanDone();
-  let i = current ? rows.findIndex((r) => r.file === current) : -1;
-  if (i < 0) i = rows.findIndex((r) => !done.has(r.file));
+  let i = current ? rows.findIndex((r) => r.base === current) : -1;
+  if (i < 0) i = rows.findIndex((r) => rowState(r) !== 'saved');
   selected = Math.max(0, i);
   renderList();
   els.list.querySelector('.row.sel')?.scrollIntoView({ block: 'nearest' });
 }
 
-// ===== Saving: a folder chosen once, then every file goes into "<speaker> <cabinet>" inside it =====
+// ===== Saving: a folder chosen once, then every file goes into "<kind>/<speaker> <cabinet>" inside it =====
 const FS_OK = typeof window.showDirectoryPicker === 'function';
 
 function idb(mode, fn) {
@@ -154,7 +186,8 @@ function idb(mode, fn) {
     open.onerror = () => reject(open.error);
     open.onsuccess = () => {
       const tx = open.result.transaction('kv', mode);
-      const req = fn(tx.objectStore('kv'));
+      let req;
+      try { req = fn(tx.objectStore('kv')); } catch (err) { reject(err); return; }
       tx.oncomplete = () => resolve(req && req.result);
       tx.onerror = () => reject(tx.error);
     };
@@ -172,6 +205,7 @@ async function hasFolderAccess(ask) {
 }
 
 async function updateFolderLabel() {
+  els.processBtn.disabled = !FS_OK || processing;
   if (!FS_OK) {
     els.folderBtn.disabled = true;
     els.folderLabel.textContent = 'This browser cannot write to a folder; files will arrive as downloads';
@@ -197,33 +231,37 @@ async function chooseFolder() {
   await refreshList(true);
 }
 
-// Which files already exist for this speaker, so they show as saved.
+// Which files already exist for this speaker, so the rows show as saved.
 async function scanDone() {
   done = new Set();
   const folder = speakerFolder();
   if (!folder || !(await hasFolderAccess(false))) return;
-  try {
-    const dir = await rootDir.getDirectoryHandle(folder);
-    for await (const name of dir.keys()) done.add(name);
-  } catch { /* the speaker folder does not exist yet */ }
+  for (const o of OUTPUTS) {
+    try {
+      const dir = await (await rootDir.getDirectoryHandle(o.dir)).getDirectoryHandle(folder);
+      for await (const name of dir.keys()) if (name.endsWith(o.ext)) done.add(doneKey(o, name.slice(0, -o.ext.length)));
+    } catch { /* nothing of this kind has been saved for the speaker yet */ }
+  }
 }
 
-async function saveWav(name, blob) {
+// Writes one file and says where it went.
+async function saveFile(o, base, blob) {
   if (FS_OK && rootDir && (await hasFolderAccess(false))) {
-    const dir = await rootDir.getDirectoryHandle(speakerFolder(), { create: true });
-    const file = await dir.getFileHandle(name, { create: true });
+    const kind = await rootDir.getDirectoryHandle(o.dir, { create: true });
+    const dir = await kind.getDirectoryHandle(speakerFolder(), { create: true });
+    const file = await dir.getFileHandle(base + o.ext, { create: true });
     const writable = await file.createWritable();
     await writable.write(blob);
     await writable.close();
-    return `${rootDir.name}/${speakerFolder()}/${name}`;
+    return `“${rootDir.name}”`;
   }
   // Fallback for browsers without folder access: an ordinary download, as Capture Assistant does.
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
-  a.href = url; a.download = name;
+  a.href = url; a.download = base + o.download;
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 2000);
-  return `Downloads/${name}`;
+  return 'Downloads';
 }
 
 // ===== Audio =====
@@ -371,60 +409,130 @@ function findBurst(rec, sr, fade, hold) {
   return { delay: best * block, contrastDb: 20 * Math.log10((inside + 1e-9) / (outside + 1e-9)) };
 }
 
-// ===== WAV and spectrum (as Capture Assistant) =====
-function encodeWav24(samples, sampleRate) {
-  const bytes = 3, dataSize = samples.length * bytes;
-  const view = new DataView(new ArrayBuffer(44 + dataSize));
-  const text = (o, s) => { for (let i = 0; i < s.length; i++) view.setUint8(o + i, s.charCodeAt(i)); };
-  text(0, 'RIFF'); view.setUint32(4, 36 + dataSize, true); text(8, 'WAVE');
-  text(12, 'fmt '); view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, 1, true);
-  view.setUint32(24, sampleRate, true); view.setUint32(28, sampleRate * bytes, true); view.setUint16(32, bytes, true); view.setUint16(34, 24, true);
-  text(36, 'data'); view.setUint32(40, dataSize, true);
-  let o = 44;
-  for (let i = 0; i < samples.length; i++) {
-    const s = Math.max(-1, Math.min(1, samples[i]));
-    const v = s < 0 ? Math.round(s * 0x800000) : Math.round(s * 0x7fffff);
-    view.setUint8(o++, v & 0xff); view.setUint8(o++, (v >> 8) & 0xff); view.setUint8(o++, (v >> 16) & 0xff);
-  }
-  return new Blob([view], { type: 'audio/wav' });
+// ===== Spectrum and IR, as Capture Assistant exported them =====
+const smoothingPercent = () => Math.max(0, Math.min(100, Number(els.smoothing.value) || 0));
+
+// The averaged spectrum in dB (16,384-point Hamming frames, half overlapping), smoothed by the Smoothing setting.
+function analyse(samples, sampleRate) {
+  let { freq, magDb } = computeSpectrum(samples, sampleRate, FFT_SIZE);
+  const smooth = smoothingPercent() / 100;
+  if (smooth > 0) magDb = applyFrequencySmoothing(freq, magDb, smooth, FFT_SIZE);
+  return { freq, magDb };
 }
 
-function fft(re, im) {
-  const n = re.length;
-  for (let i = 1, j = 0; i < n; i++) {
-    let bit = n >> 1;
-    for (; j & bit; bit >>= 1) j ^= bit;
-    j ^= bit;
-    if (i < j) { let t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; }
+// A .spectrum file: the sample rate, then one linear magnitude per bin, eight decimals, CRLF between lines.
+function spectrumBlob(magDb, sampleRate) {
+  const lines = [String(sampleRate)];
+  for (let i = 0; i < magDb.length; i++) lines.push(Math.pow(10, (Number.isFinite(magDb[i]) ? magDb[i] : 0) / 20).toFixed(8));
+  return new Blob([lines.join('\r\n')], { type: 'text/plain' });
+}
+
+// The minimum-phase IR of that spectrum, cut to `length` samples with a fade over the last tenth, peak at full scale.
+function buildIr(freq, magDb, sampleRate, length) {
+  const ir = truncateAndWindowIR(buildMinimumPhaseIRFromMag(freq, magDb, sampleRate, FFT_SIZE), length);
+  let peak = 1e-12;
+  for (let i = 0; i < ir.length; i++) peak = Math.max(peak, Math.abs(ir[i]));
+  for (let i = 0; i < ir.length; i++) ir[i] /= peak;
+  return ir;
+}
+
+// ===== Spectrum files and IRs from recordings that are already saved =====
+// The first channel of a PCM (16, 24 or 32 bit) or 32-bit float WAV file.
+function decodeWav(buffer) {
+  const view = new DataView(buffer);
+  const tag = (o) => String.fromCharCode(view.getUint8(o), view.getUint8(o + 1), view.getUint8(o + 2), view.getUint8(o + 3));
+  if (view.byteLength < 12 || tag(0) !== 'RIFF' || tag(8) !== 'WAVE') throw new Error('not a WAV file');
+  let fmt = null, data = null;
+  for (let o = 12; o + 8 <= view.byteLength;) {
+    const size = view.getUint32(o + 4, true);
+    if (tag(o) === 'fmt ') {
+      let format = view.getUint16(o + 8, true);
+      if (format === 0xfffe && size >= 26) format = view.getUint16(o + 32, true); // extensible: the real format is in the sub-format
+      fmt = { format, channels: view.getUint16(o + 10, true), sampleRate: view.getUint32(o + 12, true), bits: view.getUint16(o + 22, true) };
+    } else if (tag(o) === 'data') data = { start: o + 8, size: Math.min(size, view.byteLength - o - 8) };
+    o += 8 + size + (size & 1);
   }
-  for (let len = 2; len <= n; len <<= 1) {
-    const ang = (-2 * Math.PI) / len, wr = Math.cos(ang), wi = Math.sin(ang);
-    for (let i = 0; i < n; i += len) {
-      let cr = 1, ci = 0;
-      for (let k = 0; k < len / 2; k++) {
-        const a = i + k, b = a + len / 2;
-        const xr = re[b] * cr - im[b] * ci, xi = re[b] * ci + im[b] * cr;
-        re[b] = re[a] - xr; im[b] = im[a] - xi; re[a] += xr; im[a] += xi;
-        const t = cr * wr - ci * wi; ci = cr * wi + ci * wr; cr = t;
+  if (!fmt || !data) throw new Error('no audio in the file');
+  const bytes = fmt.bits / 8, frame = bytes * fmt.channels;
+  const read = fmt.format === 3 && fmt.bits === 32 ? (o) => view.getFloat32(o, true)
+    : fmt.format === 1 && fmt.bits === 16 ? (o) => view.getInt16(o, true) / 0x8000
+    : fmt.format === 1 && fmt.bits === 24 ? (o) => ((view.getInt8(o + 2) << 16) | view.getUint16(o, true)) / 0x800000
+    : fmt.format === 1 && fmt.bits === 32 ? (o) => view.getInt32(o, true) / 0x80000000
+    : null;
+  if (!read || !fmt.channels) throw new Error(`${fmt.bits}-bit format ${fmt.format} is not supported`);
+  const samples = new Float32Array(Math.floor(data.size / frame));
+  for (let i = 0; i < samples.length; i++) samples[i] = read(data.start + i * frame);
+  if (!samples.length) throw new Error('the file is empty');
+  return { samples, sampleRate: fmt.sampleRate };
+}
+
+// Makes the spectrum file and the IR for every recording in "Recording/<speaker>" that lacks one in "Spectrum/<speaker>" or
+// "IR/<speaker>", for every speaker in the chosen folder, with the smoothing and IR length set on the page. Recordings and
+// files that already exist are left as they are.
+async function processRecordings() {
+  if (busy || starting || processing) return;
+  const [recOut, specOut, irOut] = OUTPUTS;
+  if (!FS_OK || !rootDir) { setStatus('Choose the folder that holds the recordings first.', 'warn'); return; }
+  if (!(await hasFolderAccess(true))) { await updateFolderLabel(); setStatus(`“${rootDir.name}” needs permission again: click Choose folder.`, 'warn'); return; }
+  const irLength = Number(els.irLength.value) || IR_LENGTH_DEFAULT;
+  processing = true;
+  els.processBtn.disabled = true;
+  const made = { [specOut.id]: 0, [irOut.id]: 0 };
+  const count = () => `${made[specOut.id]} spectrum ${made[specOut.id] === 1 ? 'file' : 'files'} and ${made[irOut.id]} ${made[irOut.id] === 1 ? 'IR' : 'IRs'}`;
+  const failed = [];
+  try {
+    let recRoot;
+    try { recRoot = await rootDir.getDirectoryHandle(recOut.dir); }
+    catch { setStatus(`There is no “${recOut.dir}” folder in “${rootDir.name}”, so there are no recordings to process.`, 'warn'); return; }
+    setStatus('Looking for recordings without a spectrum file or an IR…');
+    // the names (lower case: Windows file names ignore case) already in "<kind>/<speaker>"
+    const existing = async (o, speaker) => {
+      const names = new Set();
+      try {
+        const dir = await (await rootDir.getDirectoryHandle(o.dir)).getDirectoryHandle(speaker);
+        for await (const name of dir.keys()) names.add(name.toLowerCase());
+      } catch { /* nothing of this kind for the speaker yet */ }
+      return names;
+    };
+    const jobs = [];
+    for await (const [speaker, dir] of recRoot.entries()) {
+      if (dir.kind !== 'directory') continue;
+      const have = { [specOut.id]: await existing(specOut, speaker), [irOut.id]: await existing(irOut, speaker) };
+      for await (const [name, file] of dir.entries()) {
+        if (file.kind !== 'file' || !name.toLowerCase().endsWith(recOut.ext)) continue;
+        const base = name.slice(0, -recOut.ext.length);
+        const missing = [specOut, irOut].filter((o) => !have[o.id].has((base + o.ext).toLowerCase()));
+        if (missing.length) jobs.push({ speaker, name, base, file, missing });
       }
     }
+    jobs.sort((a, b) => a.speaker.localeCompare(b.speaker) || a.name.localeCompare(b.name));
+    for (const [i, job] of jobs.entries()) {
+      setStatus(`Processing recording ${i + 1} of ${jobs.length}: ${job.speaker} / ${job.name}`);
+      try {
+        const { samples, sampleRate } = decodeWav(await (await job.file.getFile()).arrayBuffer());
+        const { freq, magDb } = analyse(samples, sampleRate);
+        for (const o of job.missing) {
+          const blob = o === specOut ? spectrumBlob(magDb, sampleRate) : encodeWav24(buildIr(freq, magDb, sampleRate, irLength), sampleRate);
+          const dir = await (await rootDir.getDirectoryHandle(o.dir, { create: true })).getDirectoryHandle(job.speaker, { create: true });
+          const writable = await (await dir.getFileHandle(job.base + o.ext, { create: true })).createWritable();
+          await writable.write(blob);
+          await writable.close();
+          made[o.id] += 1;
+        }
+      } catch (err) { failed.push(`${job.speaker} / ${job.name} (${err.message || err})`); }
+    }
+    const summary = jobs.length
+      ? `Made ${count()} in “${rootDir.name}” (${smoothingPercent()} % smoothing, IRs of ${irLength} samples).`
+      : 'Every recording already has a spectrum file and an IR; nothing was made.';
+    if (failed.length) setStatus(`${summary} ${failed.length} could not be processed: ${failed.slice(0, 3).join('; ')}${failed.length > 3 ? '; …' : ''}`, 'err');
+    else setStatus(summary);
+  } catch (err) {
+    setStatus(`Stopped after ${count()}: ${err.message || err}`, 'err');
+  } finally {
+    processing = false;
+    els.processBtn.disabled = !FS_OK;
+    if (!busy) await refreshList(true);
   }
-}
-
-// Average magnitude over Hamming-windowed frames that overlap by half.
-function averageSpectrum(samples, size) {
-  const hop = size / 2, half = size / 2;
-  const window = new Float64Array(size);
-  for (let n = 0; n < size; n++) window[n] = 0.54 - 0.46 * Math.cos((2 * Math.PI * n) / (size - 1));
-  const frames = Math.max(1, Math.floor((samples.length - size) / hop) + 1);
-  const mag = new Float64Array(half), re = new Float64Array(size), im = new Float64Array(size);
-  for (let f = 0; f < frames; f++) {
-    for (let n = 0; n < size; n++) { re[n] = (samples[f * hop + n] || 0) * window[n]; im[n] = 0; }
-    fft(re, im);
-    for (let k = 1; k < half; k++) mag[k] += Math.hypot(re[k], im[k]) / half;
-  }
-  for (let k = 1; k < half; k++) mag[k] /= frames;
-  return mag;
 }
 
 function drawSpectrum() {
@@ -502,15 +610,18 @@ function animateBar(ms) {
   requestAnimationFrame(step);
 }
 
-let lastCapture = null; // { folder, file } of the capture made most recently, for "repeat"
+let lastCapture = null; // { folder, base } of the capture made most recently, for "repeat"
 let starting = false;   // true while go() is still checking audio and folder access, before the noise starts
 
 // Captures the selected row. Resolves to true when the file was saved.
 async function go() {
-  if (busy || starting) return false;
+  if (busy || starting || processing) return false;
   const row = rows[selected];
   if (!row) return false;
   if (!speakerFolder()) { setStatus('Type the name of the speaker first.', 'warn'); els.speaker.focus(); return false; }
+  const want = wanted();
+  if (!want.length) { setStatus('Nothing is ticked to save. Tick the recording, the spectrum or the IR first.', 'warn'); return false; }
+  const irLength = Number(els.irLength.value) || IR_LENGTH_DEFAULT;
   starting = true;
   try {
     if (!ctx || !stream) await connectAudio();
@@ -528,26 +639,33 @@ async function go() {
   try {
     await ctx.resume();
     const { rec, fade, hold } = await playBurst();
-    const sr = ctx.sampleRate;
+    const sr = ctx.sampleRate | 0;
     const { delay, contrastDb } = findBurst(rec, sr, fade, hold);
     const start = Math.min(delay + fade, rec.length - hold);
     const clip = rec.slice(start, start + hold); // only the full-level 3 seconds
     let peak = 0;
     for (let i = 0; i < clip.length; i++) { const a = Math.abs(clip[i]); if (a > peak) peak = a; }
     const peakDb = 20 * Math.log10(peak + 1e-9);
-    const where = await saveWav(row.file, encodeWav24(clip, sr));
-    done.add(row.file);
-    lastSpectrum = { mag: averageSpectrum(clip, FFT_SIZE), sampleRate: sr, name: row.file.replace(/\.wav$/i, '') };
+    const { freq, magDb } = analyse(clip, sr);
+    const make = {
+      recording: () => encodeWav24(clip, sr),
+      spectrum: () => spectrumBlob(magDb, sr),
+      ir: () => encodeWav24(buildIr(freq, magDb, sr, irLength), sr),
+    };
+    let place = '';
+    for (const o of want) { place = await saveFile(o, row.base, make[o.id]()); done.add(doneKey(o, row.base)); }
+    lastSpectrum = { mag: Float64Array.from(magDb, (db, k) => (k ? Math.pow(10, db / 20) : 0)), sampleRate: sr, name: row.base }; // the graph shows what the .spectrum file holds
     els.graphTitle.textContent = `${row.pos} · ${row.dist}`;
-    els.graphInfo.textContent = `${row.file} · peak ${peakDb.toFixed(1)} dBFS · delay ${Math.round((delay / sr) * 1000)} ms`;
+    els.graphInfo.textContent = `${row.base} · peak ${peakDb.toFixed(1)} dBFS · delay ${Math.round((delay / sr) * 1000)} ms`;
     drawSpectrum();
+    const where = `the ${wordList(want.map((o) => o.word))} of ${row.base} in ${place}`;
     if (peak >= 0.999) setStatus(`Saved ${where}, but the input clipped. Lower the preamp gain or the noise level and capture it again.`, 'err');
     else if (contrastDb < 10) setStatus(`Saved ${where}, but the noise barely stood out from the background (${contrastDb.toFixed(0)} dB). Check the input, channel and levels.`, 'warn');
     else if (peakDb < -40) setStatus(`Saved ${where}. The level is low (peak ${peakDb.toFixed(0)} dBFS); consider more gain.`, 'warn');
     else setStatus(`Saved ${where}`);
     busy = false;
     saved = true;
-    lastCapture = { folder: speakerFolder(), file: row.file };
+    lastCapture = { folder: speakerFolder(), base: row.base };
     if (selected < rows.length - 1) selected += 1; // on to the next position in the list
   } catch (err) {
     busy = false;
@@ -563,7 +681,7 @@ async function go() {
 // Captures the most recent capture again, then goes back to the row that was up next.
 async function repeat() {
   if (busy || starting) return;
-  const i = lastCapture && lastCapture.folder === speakerFolder() ? rows.findIndex((r) => r.file === lastCapture.file) : -1;
+  const i = lastCapture && lastCapture.folder === speakerFolder() ? rows.findIndex((r) => r.base === lastCapture.base) : -1;
   if (i < 0) { setStatus('Nothing to repeat: no capture has been made yet for this speaker and microphone.', 'warn'); return; }
   const back = selected;
   select(i);
@@ -582,7 +700,8 @@ function skip() {
 // ===== Voice commands: "go", "repeat" or "skip", each said on its own =====
 const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 const COMMANDS = { go, repeat, skip };
-const isCommand = (s) => Object.hasOwn(COMMANDS, s);
+// The command a phrase is, if it is nothing but that command. Saying it several times in a row ("go go go") counts once.
+const commandOf = (s) => Object.keys(COMMANDS).find((w) => new RegExp(`^(${w} ?)+$`).test(s)) || null;
 let recog = null, recogStarted = 0, goTimer = null;
 
 function setVoiceState(text, cls = '') {
@@ -611,13 +730,13 @@ function restartVoice() {
       const res = ev.results[i];
       const said = spoken(res[0].transcript);
       let cmd = null;
-      for (let a = 0; a < res.length && !cmd; a++) { const t = spoken(res[a].transcript); if (isCommand(t)) cmd = t; }
+      for (let a = 0; a < res.length && !cmd; a++) cmd = commandOf(spoken(res[a].transcript));
       if (said) setVoiceState(`heard “${said.slice(0, 24)}”`, cmd ? 'heard' : 'on');
       clearTimeout(goTimer);
       if (handled.has(i)) continue;
       const run = (c) => { handled.add(i); COMMANDS[c](); };
       if (res.isFinal) { if (cmd) run(cmd); }
-      else if (isCommand(said)) goTimer = setTimeout(() => run(said), 350); // the command and nothing after it for a moment: no need to wait for the final result
+      else if (commandOf(said)) goTimer = setTimeout(() => run(commandOf(said)), 350); // the command and nothing after it for a moment: no need to wait for the final result
     }
   };
   r.onerror = (ev) => {
@@ -662,6 +781,12 @@ function init() {
   if (ui.channel) els.channel.value = ui.channel;
   if (ui.outChannel) savedOutChannel = String(ui.outChannel);
   els.voice.checked = !!ui.voice;
+  IR_LENGTHS.forEach((n) => els.irLength.appendChild(new Option(`${n} samples`, String(n))));
+  els.irLength.value = IR_LENGTHS.includes(Number(ui.irLength)) ? String(ui.irLength) : String(IR_LENGTH_DEFAULT);
+  for (const o of OUTPUTS) if (typeof ui[o.box] === 'boolean') els[o.box].checked = ui[o.box];
+  if (ui.v >= SETTINGS_VERSION && ui.smoothing != null && ui.smoothing !== '') els.smoothing.value = ui.smoothing;
+  const showOutputs = () => { els.irLength.disabled = !els.saveIr.checked; els.smoothing.disabled = !els.saveSpectrum.checked && !els.saveIr.checked; };
+  showOutputs();
   const showVolume = () => { els.volumeLabel.textContent = Math.round(Number(els.volume.value) * 100) + '%'; };
   showVolume();
 
@@ -672,14 +797,17 @@ function init() {
   els.channel.addEventListener('change', () => { saveUi(); routeChannel(); });
   els.outChannel.addEventListener('change', () => { savedOutChannel = els.outChannel.value; saveUi(); routeOutput(); });
   els.folderBtn.addEventListener('click', chooseFolder);
+  els.processBtn.addEventListener('click', processRecordings);
   for (const el of [els.cab, els.mic, els.order]) el.addEventListener('change', () => { saveUi(); refreshList(el === els.order); });
   let typing = null;
   els.speaker.addEventListener('input', () => { saveUi(); renderNext(); clearTimeout(typing); typing = setTimeout(() => refreshList(true), 400); });
   els.voice.addEventListener('change', () => { saveUi(); restartVoice(); });
+  for (const o of OUTPUTS) els[o.box].addEventListener('change', () => { saveUi(); showOutputs(); if (!busy) renderList(); });
+  for (const el of [els.irLength, els.smoothing]) el.addEventListener('change', saveUi);
 
   document.addEventListener('keydown', (ev) => {
     const tag = ev.target.tagName;
-    const typingText = tag === 'TEXTAREA' || (tag === 'INPUT' && ev.target.type === 'text');
+    const typingText = tag === 'TEXTAREA' || (tag === 'INPUT' && (ev.target.type === 'text' || ev.target.type === 'number'));
     if (ev.code === 'Space' && !typingText && !ev.ctrlKey && !ev.altKey && !ev.metaKey) { ev.preventDefault(); if (!ev.repeat) go(); }
     else if ((ev.key === 'ArrowDown' || ev.key === 'ArrowUp') && !typingText && tag !== 'SELECT' && tag !== 'INPUT') { ev.preventDefault(); select(selected + (ev.key === 'ArrowDown' ? 1 : -1)); }
   });
@@ -701,4 +829,4 @@ function init() {
 init();
 
 // Small hooks for checking the signal path without hardware (see the browser console): nothing in the page uses them.
-window.captureAppInternals = { go, repeat, skip, buildRows, findBurst, encodeWav24, averageSpectrum, drawSpectrum, setSpectrum: (mag, sampleRate, name) => { lastSpectrum = { mag, sampleRate, name }; drawSpectrum(); } };
+window.captureAppInternals = { go, repeat, skip, decodeWav, processRecordings, buildRows, findBurst, encodeWav24, analyse, spectrumBlob, buildIr, commandOf, drawSpectrum, setSpectrum: (mag, sampleRate, name) => { lastSpectrum = { mag, sampleRate, name }; drawSpectrum(); } };

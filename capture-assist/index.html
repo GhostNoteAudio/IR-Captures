@@ -68,6 +68,15 @@
       <div class="field checks">
         <label><input id="voice" type="checkbox"> Listen for “Go”, “Repeat” and “Skip” <span id="voiceState" class="pill">off</span></label>
       </div>
+      <div class="field checks" role="group" aria-label="What to save">
+        <span class="checks-title">Save</span>
+        <label><input id="saveRecording" type="checkbox" checked> Recording <span class="muted">3 s .wav</span></label>
+        <label><input id="saveSpectrum" type="checkbox" checked> Spectrum <span class="muted">.spectrum</span></label>
+        <label><input id="saveIr" type="checkbox" checked> IR <span class="muted">.wav</span></label>
+        <label>IR length <select id="irLength"></select></label>
+        <label>Smoothing <input id="smoothing" type="number" min="0" max="100" step="1" value="10" inputmode="numeric"> %</label>
+        <button id="processBtn" type="button" title="Makes the spectrum file and the IR for every recording in the chosen folder that lacks one, with the smoothing and IR length set here">Generate Missing</button>
+      </div>
     </section>
 
     <section class="work">
@@ -83,7 +92,7 @@
       <div class="graph">
         <div class="graph-head"><h2 id="graphTitle">Spectrum</h2><span id="graphInfo" class="muted"></span></div>
         <canvas id="spectrum" width="900" height="420"></canvas>
-        <p class="muted hint">Click a row to make it the next capture. Press the space bar, click Go, or say “Go” to capture it. Say “Repeat” to capture the previous one again, or “Skip” to move on without capturing. The folder for a speaker is named after the speaker and the cabinet size.</p>
+        <p class="muted hint">Click a row to make it the next capture. Press the space bar, click Go, or say “Go” to capture it. Say “Repeat” to capture the previous one again, or “Skip” to move on without capturing. Each kind of file goes in its own folder (Recording, Spectrum, IR) inside the chosen one, in a folder named after the speaker and the cabinet size.</p>
       </div>
     </section>
   </main>
