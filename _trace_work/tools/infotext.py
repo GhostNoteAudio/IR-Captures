@@ -34,8 +34,11 @@ MICS = {
         specs=[('Type', 'ribbon, figure-8'), ('Response', '30 Hz – 15 kHz'), ('Sensitivity', '−54 dB'), ('Impedance', '≤ 600 Ω'), ('Max SPL', '148 dB')]),
 }
 
+# The two cabinets: (key used by SPEAKERS, heading, internal width, height and depth in mm).
+CABINETS = [('1×12', '1×12 cabinet', (454, 368, 255)), ('2×12', '2×12 cabinet', (665, 360, 255))]
+
 SPEAKERS = [
-    dict(folder='V30-2x12', cab='2×12', name='Celestion Vintage 30', file='speaker-celestion-vintage30',
+    dict(folder='V30 1x12', cab='1×12', name='Celestion Vintage 30', file='speaker-celestion-vintage30',
          text=['Celestion began developing the Vintage 30 in 1986 for hard-rock players with hot-rodded amps, who needed more power handling and a speaker that stayed composed under overdrive. '
                'Celestion describes detailed, complex overtones with a warm low end, a rich vocal midrange and a detailed top end, and names Slash, Steve Stevens and Peter Frampton among its users.',
                'This pair carries the older black and gold Celestion International label.'],
@@ -92,12 +95,10 @@ SPEAKERS = [
          text=['The chrome-framed Sheffield speaker that Peavey designed for its Triple XXX cabinets in the early 2000s, made in the USA. Peavey\'s literature gives it no model number. '
                'The Triple XXX 4×12 holds four of them and is rated at 400 W. Peavey says the cabinets emphasise the low end while letting the mids and highs through, for tight rhythm playing and thick chords.'],
          specs=[('Impedance', '16 Ω'), ('Power', '50 to 100 W, sources differ'), ('Era', 'early 2000s')]),
-    # No captures yet (2026-11-30): when they are added, set folder= and cab= here, move the facts to SPEAKER_FACTS and drop pending.
-    dict(folder=None, pending=True, cab=None, name='Eminence Karnivore', file='speaker-eminence-karnivore',
+    dict(folder='Karnivore 1x12', cab='1×12', name='Eminence Karnivore', file='speaker-eminence-karnivore',
          text=['Eminence\'s signature speaker for metal producer Kristian Kohle, made in Eminence, Kentucky. Eminence describes a tight low end, '
                'a thick, vocal midrange and an extended top end that cuts through a dense mix without turning brittle.'],
-         specs=[],
-         facts=[('Impedance', '8 or 16 Ω'), ('Power', '60 W'), ('Sensitivity', '98.6 dB'), ('Resonance', '77 Hz'), ('Range', '70 Hz – 5.2 kHz')]),
+         specs=[]),
 ]
 
 SOURCES = [
@@ -152,7 +153,7 @@ MIC_FACTS = {
 
 # Impedance, power, sensitivity, resonance, range, in that order. A figure the maker does not publish is left out.
 SPEAKER_FACTS = {
-    'V30-2x12': [('Impedance', '8 or 16 Ω'), ('Power', '60 W'), ('Sensitivity', '100 dB'), ('Resonance', '75 Hz'), ('Range', '70 Hz – 5 kHz')],
+    'V30 1x12': [('Impedance', '8 or 16 Ω'), ('Power', '60 W'), ('Sensitivity', '100 dB'), ('Resonance', '75 Hz'), ('Range', '70 Hz – 5 kHz')],
     'Celestion G12K-100 1x12': [('Impedance', '8 Ω'), ('Power', '100 W'), ('Sensitivity', '99 dB'), ('Resonance', '85 Hz'), ('Range', '80 Hz – 5.5 kHz')],
     'Fane F25 1x12': [('Impedance', '8 or 16 Ω'), ('Power', '25 W'), ('Sensitivity', '98 dB'), ('Resonance', '85 Hz'), ('Range', '75 Hz – 5 kHz')],
     'Fane Purpleback 1x12': [('Impedance', 'not marked'), ('Power', 'not marked, typically 50 W')],
@@ -165,4 +166,5 @@ SPEAKER_FACTS = {
     'Hesu Demon 2x12': [('Impedance', '8 Ω'), ('Power', '60 W'), ('Sensitivity', '103.5 dB'), ('Resonance', '73 Hz'), ('Range', '70 Hz – 5 kHz')],
     'Blue Marvel 1x12': [('Impedance', '8 Ω')],
     'Peavey Sheffield XXX 1x12': [('Impedance', '16 Ω'), ('Power', '50 to 100 W, sources differ')],
+    'Karnivore 1x12': [('Impedance', '8 or 16 Ω'), ('Power', '60 W'), ('Sensitivity', '98.6 dB'), ('Resonance', '77 Hz'), ('Range', '70 Hz – 5.2 kHz')],
 }
