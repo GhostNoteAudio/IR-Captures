@@ -54,10 +54,10 @@ SPEAKERS = [
          specs=[('Power', '25 W'), ('Sensitivity', '98 dB'), ('Resonance', '85 Hz'), ('Range', '75 Hz – 5 kHz'), ('Magnet', 'ceramic, 35 oz'), ('Voice coil', '1.75 in')]),
     dict(folder='Fane Purpleback 1x12', cab='1×12', name='Fane for Hiwatt, purple label', file='speaker-fane-purpleback',
          text=['A vintage speaker made by Fane Acoustics for Hiwatt, with the purple &ldquo;Heavy Duty Loudspeaker&rdquo; label that players call a purpleback. '
-               'Fane put this label on several models from about 1969 into the late 1970s, most of them rated at 50 W. The power and impedance boxes on this one are blank, so its exact model is not known.',
+               'Fane put this label on several models from about 1969 into the late 1970s, most of them rated at 50 W. This one is a 150 W speaker; its impedance box is blank.',
                'These speakers are counted as a large part of the Hiwatt cabinet sound: loud, with a darker top end and a chime that has been compared to the Vox blue speakers. '
                'Pete Townshend\'s Hiwatt 4×12s carried four 50 W Fanes until 1975.'],
-         specs=[('Maker', 'Fane Acoustics, Batley'), ('Era', 'about 1969 to late 1970s'), ('Power', 'not marked, typically 50 W'), ('Impedance', 'not marked')]),
+         specs=[('Maker', 'Fane Acoustics, Batley'), ('Era', 'about 1969 to late 1970s'), ('Power', '150 W'), ('Impedance', 'not marked')]),
     dict(folder='LCFR-150 1x12', cab='1×12', name='Lichtlaerm Audio LCFR-150', file='speaker-fane-lcfr150',
          text=['Developed by Lichtlaerm Audio of Berlin together with Fane Acoustics, who build it, and announced in 2024. Lichtlaerm designed it for low-tuned guitars while working on its Prometheus amplifier.',
                'The maker describes a deep, stable low end with a 65 Hz resonance that gives palm mutes weight, growling mids, and smooth highs from an untreated cone and dust cap. The 150 W rating is there to give headroom in small cabinets.'],
@@ -156,7 +156,7 @@ SPEAKER_FACTS = {
     'V30 1x12': [('Impedance', '8 Ω'), ('Power', '60 W'), ('Sensitivity', '100 dB'), ('Resonance', '75 Hz'), ('Range', '70 Hz – 5 kHz')],
     'Celestion G12K-100 1x12': [('Impedance', '8 Ω'), ('Power', '100 W'), ('Sensitivity', '99 dB'), ('Resonance', '85 Hz'), ('Range', '80 Hz – 5.5 kHz')],
     'Fane F25 1x12': [('Impedance', '8 Ω'), ('Power', '25 W'), ('Sensitivity', '98 dB'), ('Resonance', '85 Hz'), ('Range', '75 Hz – 5 kHz')],
-    'Fane Purpleback 1x12': [('Impedance', 'not marked'), ('Power', 'not marked, typically 50 W')],
+    'Fane Purpleback 1x12': [('Impedance', 'not marked'), ('Power', '150 W')],
     'LCFR-150 1x12': [('Impedance', '8 Ω'), ('Power', '150 W'), ('Sensitivity', '99.4 dB'), ('Resonance', '65 Hz'), ('Range', '55 Hz – 5 kHz')],
     'Jensen Silverbird 1x12': [('Impedance', '8 Ω'), ('Power', '70 W'), ('Sensitivity', '97 dB'), ('Resonance', '87 Hz')],
     'Jensen Tornado 1x12': [('Impedance', '8 Ω'), ('Power', '100 W'), ('Sensitivity', '97.1 dB'), ('Resonance', '85 Hz')],
