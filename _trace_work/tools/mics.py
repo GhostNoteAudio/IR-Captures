@@ -360,7 +360,7 @@ def build(keys):
     for key in keys:
         m, fname, title = MICS[key]()
         full, dbg = m.svg(title)
-        open(os.path.join(PROJ, 'graphics', fname + '.svg'), 'w', encoding='utf-8').write(full)
+        open(os.path.join(PROJ, 'Images', fname + '.svg'), 'w', encoding='utf-8').write(full)
         dp = os.path.join(M, 'out', key + '_dbg.svg')
         open(dp, 'w', encoding='utf-8').write(dbg)
         subprocess.run(['magick', '-background', '#f1ede4', dp, '-flatten', os.path.join(M, 'out', key + '_dbg.png')], check=True)

@@ -40,7 +40,7 @@ if __name__ == '__main__':
     os.makedirs(os.path.join(HERE, 'view'), exist_ok=True)
     for it in items:
         key = it if it in CFG else None
-        path = os.path.join(PROJ, 'graphics', CFG[key]['file'] + '.svg') if key else it
+        path = os.path.join(PROJ, 'Images', CFG[key]['file'] + '.svg') if key else it
         t = os.path.join(HERE, 'view', f'_t_{os.path.basename(path)}.png')
         raster(path, size, t, opts.get('bg', '#f1ede4'), crop)
         if key and 'photo' in opts:

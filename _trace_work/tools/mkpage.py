@@ -29,7 +29,7 @@ def uri(path, mime):
 
 
 def svg(name):
-    return uri(f'{ROOT}/graphics/{name}.svg', 'image/svg+xml')
+    return uri(f'{ROOT}/Images/{name}.svg', 'image/svg+xml')
 
 
 def photo(k):
@@ -44,7 +44,7 @@ mics = ''.join(f'<figure class="vec mic"><img src="{svg(f)}" alt="{t}, vector dr
 # the comparison reuses each drawing from the grid above (copied by the script at the end), so it is embedded only once
 pairs = ''.join(f'<h3>{CFG[k]["title"]}</h3><div class="pair">'
                 f'<figure><img src="{photo(k)}" alt="Photo of the {CFG[k]["title"]}"><figcaption>{NOTE.get(k, "Photo, levelled to the mounting holes")}</figcaption></figure>'
-                f'<figure class="vec"><img data-from="v-{k}" alt="{CFG[k]["title"]}, vector drawing"><figcaption>graphics/{CFG[k]["file"]}.svg</figcaption></figure></div>'
+                f'<figure class="vec"><img data-from="v-{k}" alt="{CFG[k]["title"]}, vector drawing"><figcaption>Images/{CFG[k]["file"]}.svg</figcaption></figure></div>'
                 for k in ORDER)
 
 HEAD = '''<title>IR Pack Graphics</title>
@@ -114,7 +114,7 @@ document.querySelectorAll('.bar button').forEach(function (b) {{
 
 full = ('<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n'
         + HEAD + '</head>\n<body>\n' + BODY + '</body>\n</html>\n')
-assert 'src="graphics/' not in full and 'src="_trace_work' not in full and 'href="http' not in full       # nothing outside the file
+assert 'src="Images/' not in full and 'src="_trace_work' not in full and 'href="http' not in full       # nothing outside the file
 open(f'{ROOT}/sketches.html', 'w', encoding='utf-8').write(full)
 open(os.path.join(HERE, 'ir-pack-graphics.html'), 'w', encoding='utf-8').write(HEAD + BODY)
 print(f'page written: {len(full) / 1e6:.1f} MB, {full.count("data:image")} embedded images, 0 external files')

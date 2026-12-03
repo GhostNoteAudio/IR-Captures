@@ -242,7 +242,7 @@ def label_svg(key, c):
 
 
 def build(keys, CFG):
-    os.makedirs(os.path.join(PROJ, 'graphics'), exist_ok=True)
+    os.makedirs(os.path.join(PROJ, 'Images'), exist_ok=True)
     os.makedirs(os.path.join(PROJ, '_trace_work', 'work'), exist_ok=True)
     for key in keys:
         c = CFG[key]
@@ -250,7 +250,7 @@ def build(keys, CFG):
         title = c['title']
         svg = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="-500 -500 1000 1000" role="img" aria-label="{title}, rear view">'
                f'<title>{title}, rear view</title>{body}</svg>')
-        open(os.path.join(PROJ, 'graphics', c['file'] + '.svg'), 'w', encoding='utf-8').write(svg)
+        open(os.path.join(PROJ, 'Images', c['file'] + '.svg'), 'w', encoding='utf-8').write(svg)
         ref = os.path.join(PROJ, '_trace_work', 'work', key + '_frame.jpg')
         if not os.path.exists(ref) or os.path.getmtime(ref) < os.path.getmtime(wp(key + '_frame.png')):
             magick(wp(key + '_frame.png'), '-gamma', c.get('gamma', 1.0), '-quality', 84, ref)

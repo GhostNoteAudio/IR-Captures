@@ -15,7 +15,7 @@ positions and distances, how the captures were made, and the two sets of impulse
 | `Data-Spectrum/` | The averaged spectrum of each capture, from which the impulse responses are made |
 | `capture-assist/` | The browser app used to make the captures ([open it](https://ghostnoteaudio.github.io/IR-Captures/capture-assist/)) |
 | `tools/` | Python scripts that build minimum-phase impulse responses from the spectra and apply the impedance correction |
-| `graphics/`, `Images/` | Drawings of the speakers and microphones used on the notes page, and the speaker photos they were traced from |
+| `Images/` | Drawings of the speakers and microphones, photos of the setup, and the speaker photos the drawings were traced from |
 
 File names have three parts: microphone, position and distance. `SM57-CapEdge45-2cm.wav` is the SM57 at the edge of the
 dust cap, turned 45° towards the cone, 2 cm from the baffle.

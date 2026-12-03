@@ -153,9 +153,9 @@ MIC_FACTS = {
 
 # Impedance, power, sensitivity, resonance, range, in that order. A figure the maker does not publish is left out.
 SPEAKER_FACTS = {
-    'V30 1x12': [('Impedance', '8 or 16 Ω'), ('Power', '60 W'), ('Sensitivity', '100 dB'), ('Resonance', '75 Hz'), ('Range', '70 Hz – 5 kHz')],
+    'V30 1x12': [('Impedance', '8 Ω'), ('Power', '60 W'), ('Sensitivity', '100 dB'), ('Resonance', '75 Hz'), ('Range', '70 Hz – 5 kHz')],
     'Celestion G12K-100 1x12': [('Impedance', '8 Ω'), ('Power', '100 W'), ('Sensitivity', '99 dB'), ('Resonance', '85 Hz'), ('Range', '80 Hz – 5.5 kHz')],
-    'Fane F25 1x12': [('Impedance', '8 or 16 Ω'), ('Power', '25 W'), ('Sensitivity', '98 dB'), ('Resonance', '85 Hz'), ('Range', '75 Hz – 5 kHz')],
+    'Fane F25 1x12': [('Impedance', '8 Ω'), ('Power', '25 W'), ('Sensitivity', '98 dB'), ('Resonance', '85 Hz'), ('Range', '75 Hz – 5 kHz')],
     'Fane Purpleback 1x12': [('Impedance', 'not marked'), ('Power', 'not marked, typically 50 W')],
     'LCFR-150 1x12': [('Impedance', '8 Ω'), ('Power', '150 W'), ('Sensitivity', '99.4 dB'), ('Resonance', '65 Hz'), ('Range', '55 Hz – 5 kHz')],
     'Jensen Silverbird 1x12': [('Impedance', '8 Ω'), ('Power', '70 W'), ('Sensitivity', '97 dB'), ('Resonance', '87 Hz')],
@@ -166,5 +166,5 @@ SPEAKER_FACTS = {
     'Hesu Demon 2x12': [('Impedance', '8 Ω'), ('Power', '60 W'), ('Sensitivity', '103.5 dB'), ('Resonance', '73 Hz'), ('Range', '70 Hz – 5 kHz')],
     'Blue Marvel 1x12': [('Impedance', '8 Ω')],
     'Peavey Sheffield XXX 1x12': [('Impedance', '16 Ω'), ('Power', '50 to 100 W, sources differ')],
-    'Karnivore 1x12': [('Impedance', '8 or 16 Ω'), ('Power', '60 W'), ('Sensitivity', '98.6 dB'), ('Resonance', '77 Hz'), ('Range', '70 Hz – 5.2 kHz')],
+    'Karnivore 1x12': [('Impedance', '8 Ω'), ('Power', '60 W'), ('Sensitivity', '98.6 dB'), ('Resonance', '77 Hz'), ('Range', '70 Hz – 5.2 kHz')],
 }

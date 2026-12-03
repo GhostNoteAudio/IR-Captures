@@ -1,14 +1,14 @@
 # Publishes the site to GitHub Pages at https://ghostnoteaudio.github.io/IR-Captures/
 #   /                 index.html, the notes on the IR pack
 #   /capture-assist/  the capture app (Speaker Capture Assistant)
-#   /Images/          the two photographs of the setup that index.html links
+#   /Images/          the speaker and microphone drawings and the two photographs of the setup that index.html links
 # The captures themselves are not part of the site.
 name: Deploy site
 
 on:
   push:
     branches: [main]
-    paths: ['index.html', 'capture-assist/**', 'Images/setup-*.png', '.github/workflows/pages.yml']
+    paths: ['index.html', 'capture-assist/**', 'Images/setup-*.png', 'Images/speaker-*.svg', 'Images/mic-*.svg', '.github/workflows/pages.yml']
   workflow_dispatch:
 
 permissions:
@@ -36,13 +36,15 @@ jobs:
             /capture-assist/
             /Images/setup-1.png
             /Images/setup-2.png
+            /Images/speaker-*.svg
+            /Images/mic-*.svg
       - name: Assemble the site
         run: |
           mkdir _site
           cp index.html _site/
           cp -r capture-assist _site/capture-assist
           mkdir _site/Images
-          cp Images/setup-1.png Images/setup-2.png _site/Images/
+          cp Images/setup-1.png Images/setup-2.png Images/speaker-*.svg Images/mic-*.svg _site/Images/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

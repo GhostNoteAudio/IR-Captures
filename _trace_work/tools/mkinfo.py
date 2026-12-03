@@ -1,7 +1,7 @@
 """Information page for the IR pack: how the captures were made, the microphones and the speakers.
 
-One page with every drawing embedded as a data URI and the figures inline, and no outside fonts. The two photographs of the
-setup are linked from Images/ in index.html, and embedded in the artifact copy, which has to stand alone:
+One page with the figures inline and no outside fonts. The speaker and microphone drawings and the two photographs of the
+setup are files in Images/, linked from index.html, and embedded in the artifact copy, which has to stand alone:
 
   <project>/index.html              full document (the GitHub Pages front page)
   <here>/ir-pack-readme.html        the same page without the document skeleton, for publishing as an artifact
@@ -14,22 +14,29 @@ import infofig
 from infotext import CABINETS, MICS, SPEAKERS, MIC_FACTS, SPEAKER_FACTS
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-ROOT = 'C:/Src/GhostNote/IR Captures'
+ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))  # the repository
 MIC_KEYS = ['SM57', 'SM58', 'e906', 'AT2020', 'LCT440', 'SZ-R2']
 DISTANCES = ['-2cm', '0cm', '2cm', '5cm', '10cm', 'Near']
 E = html.escape
 
 
 def svg(name):
-    return 'data:image/svg+xml;base64,' + base64.b64encode(open(f'{ROOT}/graphics/{name}.svg', 'rb').read()).decode('ascii')
+    """The link to a speaker or microphone drawing in Images/."""
+    assert os.path.isfile(f'{ROOT}/Images/{name}.svg'), name
+    return f'Images/{name}.svg'
 
 
 # ---- what is actually in Data-Wav ----
-folders = sorted(os.listdir(f'{ROOT}/Data-Wav'))
-count = {d: len(os.listdir(f'{ROOT}/Data-Wav/{d}')) for d in folders}
+def listing(path):
+    """The names in a folder, without hidden files such as macOS's .DS_Store."""
+    return [n for n in os.listdir(path) if not n.startswith('.')]
+
+
+folders = sorted(listing(f'{ROOT}/Data-Wav'))
+count = {d: len(listing(f'{ROOT}/Data-Wav/{d}')) for d in folders}
 total = sum(count.values())
 for d in folders:
-    for f in os.listdir(f'{ROOT}/Data-Wav/{d}'):
+    for f in listing(f'{ROOT}/Data-Wav/{d}'):
         assert any(f.startswith(k + '-') for k in MIC_KEYS), f
 assert {s['folder'] for s in SPEAKERS if s['folder']} == set(folders) == set(SPEAKER_FACTS), set(folders) ^ {s['folder'] for s in SPEAKERS if s['folder']}
 
@@ -64,8 +71,10 @@ PHOTOS = [('setup-1', 'A 1×12 cabinet on a workbench with a microphone held in 
 photos = ''.join(f'<img src="Images/{name}.png" alt="{E(alt)}" width="1036" height="780" loading="lazy">' for name, alt in PHOTOS)
 
 
-def embedded_photos(page):
-    """The page with each linked photograph replaced by a JPEG data URI (ImageMagick)."""
+def embedded_images(page):
+    """The page with each linked drawing replaced by an SVG data URI, and each photograph by a JPEG data URI (ImageMagick)."""
+    page = re.sub(r' src="Images/([\w.-]+\.svg)"',
+                  lambda m: ' src="data:image/svg+xml;base64,' + base64.b64encode(open(f'{ROOT}/Images/{m.group(1)}', 'rb').read()).decode('ascii') + '"', page)
     for name, _ in PHOTOS:
         jpeg = subprocess.run(['magick', f'{ROOT}/Images/{name}.png', '-strip', '-quality', '82', 'jpg:-'], check=True, capture_output=True).stdout
         link = f' src="Images/{name}.png"'
@@ -77,8 +86,12 @@ def embedded_photos(page):
 def card(kind, file, name, facts, alt, note=''):
     items = ''.join(f'<li><span>{E(k)}:</span> {E(v)}</li>' for k, v in facts)
     note = f'<p class="soon">{E(note)}</p>' if note else ''
-    return (f'<article class="item {kind}"><div class="plate"><img src="{svg(file)}" alt="{E(alt)}"></div>'
-            f'<div class="body"><h3>{E(name)}</h3>{note}<ul class="speclist">{items}</ul></div></article>')
+    return (f'\n    <article class="item {kind}">\n'
+            f'      <div class="plate">\n'
+            f'        <img src="{svg(file)}" alt="{E(alt)}" loading="lazy">\n'
+            f'      </div>\n'
+            f'      <div class="body"><h3>{E(name)}</h3>{note}<ul class="speclist">{items}</ul></div>\n'
+            f'    </article>')
 
 
 cab_lists = ''.join(f'<div><h3>{E(title)}</h3><ul>' + ''.join(f'<li>{E(s["name"])}</li>' for s in SPEAKERS if s['cab'] == cab) + '</ul></div>'
@@ -191,12 +204,14 @@ BODY = f'''<main>
 
 <section id="speakers">
   <h2>Speakers</h2>
-  <div class="items">{spk_cards}</div>
+  <div class="items">{spk_cards}
+  </div>
 </section>
 
 <section id="microphones">
   <h2>Microphones</h2>
-  <div class="items">{mic_cards}</div>
+  <div class="items">{mic_cards}
+  </div>
 </section>
 
 <section id="cabinets">
@@ -247,7 +262,7 @@ BODY = f'''<main>
 
 full = ('<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n'
         + HEAD + '</head>\n<body>\n' + BODY + '</body>\n</html>\n')
-assert ' src="graphics/' not in full
+assert 'data:image' not in full                                   # index.html links its images instead of embedding them
 open(f'{ROOT}/index.html', 'w', encoding='utf-8').write(full)
-open(os.path.join(HERE, 'ir-pack-readme.html'), 'w', encoding='utf-8').write(HEAD + embedded_photos(BODY))
-print(f'index.html written: {len(full) / 1e6:.1f} MB, {total} IRs in {len(folders)} folders, {full.count("data:image")} embedded drawings, {len(PHOTOS)} linked photographs')
+open(os.path.join(HERE, 'ir-pack-readme.html'), 'w', encoding='utf-8').write(HEAD + embedded_images(BODY))
+print(f'index.html written: {len(full) / 1e6:.1f} MB, {total} IRs in {len(folders)} folders, {full.count('.svg"')} linked drawings, {len(PHOTOS)} linked photographs')

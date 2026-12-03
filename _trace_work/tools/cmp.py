@@ -9,6 +9,6 @@ r = CFG[key]['label'].get('draw_r') or state(key)['lr']
 h = r * (LS / 2) / LR
 import os
 out = os.path.join(os.path.dirname(wp('x')), '..', 'view')
-render.raster(os.path.join(render.PROJ, 'graphics', CFG[key]['file'] + '.svg'), size, os.path.join(out, '_c_r.png'), crop=(-h, -h, 2 * h, 2 * h))
+render.raster(os.path.join(render.PROJ, 'Images', CFG[key]['file'] + '.svg'), size, os.path.join(out, '_c_r.png'), crop=(-h, -h, 2 * h, 2 * h))
 subprocess.run(['magick', wp(key + '_label.png'), '-resize', f'{size}x{size}', os.path.join(out, '_c_p.png')], check=True)
 subprocess.run(['magick', os.path.join(out, '_c_p.png'), os.path.join(out, '_c_r.png'), '+append', '-quality', '88', os.path.join(out, f'cmp_{key}.jpg')], check=True)
