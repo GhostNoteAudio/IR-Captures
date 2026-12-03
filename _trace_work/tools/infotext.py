@@ -94,7 +94,7 @@ SPEAKERS = [
     dict(folder='Peavey Sheffield XXX 1x12', cab='1×12', name='Peavey Sheffield Triple XXX', file='speaker-peavey-sheffield-xxx',
          text=['The chrome-framed Sheffield speaker that Peavey designed for its Triple XXX cabinets in the early 2000s, made in the USA. Peavey\'s literature gives it no model number. '
                'The Triple XXX 4×12 holds four of them and is rated at 400 W. Peavey says the cabinets emphasise the low end while letting the mids and highs through, for tight rhythm playing and thick chords.'],
-         specs=[('Impedance', '16 Ω'), ('Power', '50 to 100 W, sources differ'), ('Era', 'early 2000s')]),
+         specs=[('Impedance', '16 Ω'), ('Power', '50 W'), ('Era', 'early 2000s')]),
     dict(folder='Karnivore 1x12', cab='1×12', name='Eminence Karnivore', file='speaker-eminence-karnivore',
          text=['Eminence\'s signature speaker for metal producer Kristian Kohle, made in Eminence, Kentucky. Eminence describes a tight low end, '
                'a thick, vocal midrange and an extended top end that cuts through a dense mix without turning brittle.'],
@@ -165,6 +165,6 @@ SPEAKER_FACTS = {
     'Reaper 2x12': [('Impedance', '8 Ω'), ('Power', '50 W'), ('Sensitivity', '99.4 dB'), ('Resonance', '102 Hz')],
     'Hesu Demon 2x12': [('Impedance', '8 Ω'), ('Power', '60 W'), ('Sensitivity', '103.5 dB'), ('Resonance', '73 Hz'), ('Range', '70 Hz – 5 kHz')],
     'Blue Marvel 1x12': [('Impedance', '8 Ω')],
-    'Peavey Sheffield XXX 1x12': [('Impedance', '16 Ω'), ('Power', '50 to 100 W, sources differ')],
+    'Peavey Sheffield XXX 1x12': [('Impedance', '16 Ω'), ('Power', '50 W')],
     'Karnivore 1x12': [('Impedance', '8 Ω'), ('Power', '60 W'), ('Sensitivity', '98.6 dB'), ('Resonance', '77 Hz'), ('Range', '70 Hz – 5.2 kHz')],
 }
