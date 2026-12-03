@@ -54,6 +54,9 @@
         <label for="mic">Microphone</label>
         <select id="mic"></select>
       </div>
+      <div class="field actions">
+        <button id="listsBtn" type="button" title="Change the microphones, positions and distances the list is made from">Edit lists</button>
+      </div>
       <div class="field">
         <label for="order">List order</label>
         <select id="order">
@@ -96,5 +99,42 @@
       </div>
     </section>
   </main>
+
+  <dialog id="listsDialog" aria-labelledby="listsTitle">
+    <form id="listsForm" method="dialog">
+      <h2 id="listsTitle">Microphones, positions and distances</h2>
+      <p class="muted hint">The list of captures is every position at every distance for the chosen microphone. These lists are kept in this browser.</p>
+      <section>
+        <h3>Microphones</h3>
+        <div id="micRows"></div>
+        <button id="addMic" type="button">Add microphone</button>
+        <p class="muted hint">The first box is the short name each file name starts with (SM57-Centre-0cm). Tick the box for a microphone that can be placed at Near and at negative distances.</p>
+      </section>
+      <div class="lists-cols">
+        <section>
+          <h3><label for="positionsText">Positions</label></h3>
+          <textarea id="positionsText" rows="11" spellcheck="false"></textarea>
+          <p class="muted hint">One per line, in the order they are captured.</p>
+        </section>
+        <section>
+          <h3><label for="distancesText">Distances</label></h3>
+          <textarea id="distancesText" rows="11" spellcheck="false"></textarea>
+          <p class="muted hint">One per line, closest first. “Near” and distances that start with a minus are only listed for microphones with the box ticked.</p>
+        </section>
+        <section>
+          <h3><label for="skipText">Left out</label></h3>
+          <textarea id="skipText" rows="11" spellcheck="false"></textarea>
+          <p class="muted hint">Combinations that are never listed, one per line: a position, a space, a distance.</p>
+        </section>
+      </div>
+      <p id="listsError" class="status err" role="alert"></p>
+      <div class="dialog-actions">
+        <button id="listsDefaults" type="button" title="Fills in the lists the pack was captured with. Nothing changes until you save.">Restore the defaults</button>
+        <span class="spacer"></span>
+        <button id="listsCancel" type="button">Cancel</button>
+        <button type="submit" class="primary">Save</button>
+      </div>
+    </form>
+  </dialog>
 </body>
 </html>

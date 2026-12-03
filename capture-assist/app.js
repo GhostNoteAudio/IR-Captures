@@ -4,22 +4,27 @@
 import { computeSpectrum, applyFrequencySmoothing, buildMinimumPhaseIRFromMag, truncateAndWindowIR, encodeWav24 } from './dsp.js';
 
 // ===== What gets captured =====
-// Microphones in the order they are used. `id` is the prefix of the file name, matching the existing pack.
-const MICS = [
-  { id: 'SM57', label: 'Shure SM57', close: true },
-  { id: 'SM58', label: 'Shure SM58', close: true },
-  { id: 'AT2020', label: 'Audio-Technica AT2020' },
-  { id: 'LCT440', label: 'Lewitt LCT 440 PURE' },
-  { id: 'e906', label: 'Sennheiser e 906' },
-  { id: 'SZ-R2', label: 'SubZero SZ-R2' },
-];
+// The microphones, positions and distances are the user's to change (Edit lists) and are kept in the browser. These are the
+// lists a browser with nothing stored starts with: the ones the existing pack was captured with.
+// A microphone's `id` is the prefix of the file name; `close` lists Near and the negative distances for it too.
 const BASE_POSITIONS = ['Centre', 'CentreOffset', 'CapEdge', 'ConeMid', 'ConeEdge'];
-const POSITIONS = [...BASE_POSITIONS, ...BASE_POSITIONS.map((p) => p + '45')];
-const DISTANCES = ['Near', '-2cm', '0cm', '2cm', '5cm', '10cm']; // closest first
-// Near and -2cm are only captured with the SM57 and SM58. In the existing pack they also stop short of the outer cone:
-// Near at the centre, centre offset and cap edge; -2cm everywhere except the cone edge.
-const NEAR_POSITIONS = new Set(['Centre', 'CentreOffset', 'CapEdge']);
-const MINUS2_SKIP = new Set(['ConeEdge']);
+const DEFAULT_LISTS = {
+  mics: [
+    { id: 'SM57', label: 'Shure SM57', close: true },
+    { id: 'SM58', label: 'Shure SM58', close: true },
+    { id: 'AT2020', label: 'Audio-Technica AT2020', close: false },
+    { id: 'LCT440', label: 'Lewitt LCT 440 PURE', close: false },
+    { id: 'e906', label: 'Sennheiser e 906', close: false },
+    { id: 'SZ-R2', label: 'SubZero SZ-R2', close: false },
+  ],
+  positions: [...BASE_POSITIONS, ...BASE_POSITIONS.map((p) => p + '45')],
+  distances: ['Near', '-2cm', '0cm', '2cm', '5cm', '10cm'], // closest first
+  // Combinations that are never listed. In the pack Near and -2cm stop short of the outer cone: Near is captured at the
+  // centre, centre offset and cap edge only, and -2cm everywhere except the cone edge.
+  skip: ['ConeMid Near', 'ConeEdge Near', 'ConeMid45 Near', 'ConeEdge45 Near', 'ConeEdge -2cm', 'ConeEdge45 -2cm'],
+};
+// "Near" and anything that starts with a minus: the distances only some microphones can be placed at.
+const isCloseDistance = (dist) => /^(near$|[-−–])/i.test(dist);
 
 const FADE_S = 0.25; // fade in and fade out
 const HOLD_S = 3.0; // full level: the part that is saved
@@ -47,6 +52,9 @@ const els = {
   voice: $('voice'), voiceState: $('voiceState'), next: $('next'), nextLabel: $('nextLabel'), nextCount: $('nextCount'), nextName: $('nextName'),
   saveRecording: $('saveRecording'), saveSpectrum: $('saveSpectrum'), saveIr: $('saveIr'), irLength: $('irLength'), smoothing: $('smoothing'), processBtn: $('processBtn'),
   nextFile: $('nextFile'), barFill: $('barFill'), list: $('list'), canvas: $('spectrum'), graphTitle: $('graphTitle'), graphInfo: $('graphInfo'),
+  listsBtn: $('listsBtn'), listsDialog: $('listsDialog'), listsForm: $('listsForm'), micRows: $('micRows'), addMic: $('addMic'),
+  positionsText: $('positionsText'), distancesText: $('distancesText'), skipText: $('skipText'), listsError: $('listsError'),
+  listsDefaults: $('listsDefaults'), listsCancel: $('listsCancel'),
 };
 
 // ===== State =====
@@ -79,25 +87,63 @@ function setStatus(text, kind = '') {
   els.status.className = 'status' + (kind ? ' ' + kind : '');
 }
 
-// ===== The list =====
-function allowed(mic, pos, dist) {
-  if (dist !== 'Near' && dist !== '-2cm') return true;
-  if (!mic.close) return false;
-  const base = pos.replace(/45$/, '');
-  return dist === 'Near' ? NEAR_POSITIONS.has(base) : !MINUS2_SKIP.has(base);
+// ===== The microphones, positions and distances =====
+const LISTS_KEY = 'speaker-capture-lists';
+const oneLine = (s) => String(s ?? '').replace(/\s+/g, ' ').trim();
+const cleanName = (s) => oneLine(String(s ?? '').replace(/[\\/:*?"<>|]/g, ' ')); // these names become parts of file names
+const sameName = (a, b) => a.toLowerCase() === b.toLowerCase();
+const uniqueNames = (list) => (Array.isArray(list) ? list : []).map(cleanName).filter((n, i, all) => n && all.findIndex((m) => sameName(m, n)) === i);
+
+// Lists as they are used and stored: names cleaned, blanks and repeats dropped. Null when a list would be empty.
+function tidyLists(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const mics = [];
+  for (const m of Array.isArray(raw.mics) ? raw.mics : []) {
+    const id = cleanName(m?.id);
+    if (id && !mics.some((other) => sameName(other.id, id))) mics.push({ id, label: oneLine(m.label), close: !!m.close });
+  }
+  const tidy = { mics, positions: uniqueNames(raw.positions), distances: uniqueNames(raw.distances), skip: uniqueNames(raw.skip) };
+  return tidy.mics.length && tidy.positions.length && tidy.distances.length ? tidy : null;
 }
 
+function saveLists(value) {
+  try { localStorage.setItem(LISTS_KEY, JSON.stringify(value)); } catch { /* storage unavailable: the lists last until the page closes */ }
+}
+
+function loadLists() {
+  let stored = null;
+  try { stored = tidyLists(JSON.parse(localStorage.getItem(LISTS_KEY))); } catch { /* nothing usable stored */ }
+  if (stored) return stored;
+  const defaults = tidyLists(DEFAULT_LISTS);
+  saveLists(defaults); // nothing stored yet: start from the pack's lists
+  return defaults;
+}
+
+let lists = loadLists(); // { mics: [{ id, label, close }], positions, distances, skip }
+
+function fillMics(keep = els.mic.value) {
+  els.mic.textContent = '';
+  lists.mics.forEach((m) => els.mic.appendChild(new Option(m.label ? `${m.id} · ${m.label}` : m.id, m.id)));
+  if (lists.mics.some((m) => m.id === keep)) els.mic.value = keep;
+}
+
+// ===== The list =====
 function buildRows() {
-  const mic = MICS.find((m) => m.id === els.mic.value) || MICS[0];
+  const mic = lists.mics.find((m) => m.id === els.mic.value) || lists.mics[0];
+  const skip = new Set(lists.skip.map((s) => s.toLowerCase()));
   const out = [];
-  const add = (pos, dist) => { if (allowed(mic, pos, dist)) out.push({ pos, dist, base: `${mic.id}-${pos}-${dist}` }); };
-  if (els.order.value === 'distance') for (const dist of DISTANCES) for (const pos of POSITIONS) add(pos, dist);
-  else for (const pos of POSITIONS) for (const dist of DISTANCES) add(pos, dist);
+  const add = (pos, dist) => {
+    if (isCloseDistance(dist) && !mic.close) return;
+    if (skip.has(`${pos} ${dist}`.toLowerCase())) return;
+    out.push({ pos, dist, base: `${mic.id}-${pos}-${dist}` });
+  };
+  if (els.order.value === 'distance') for (const dist of lists.distances) for (const pos of lists.positions) add(pos, dist);
+  else for (const pos of lists.positions) for (const dist of lists.distances) add(pos, dist);
   return out;
 }
 
 function speakerFolder() {
-  const name = els.speaker.value.replace(/[\\/:*?"<>|]/g, ' ').replace(/\s+/g, ' ').trim();
+  const name = cleanName(els.speaker.value);
   return name ? `${name} ${els.cab.value}` : '';
 }
 
@@ -615,7 +661,7 @@ let starting = false;   // true while go() is still checking audio and folder ac
 
 // Captures the selected row. Resolves to true when the file was saved.
 async function go() {
-  if (busy || starting || processing) return false;
+  if (busy || starting || processing || els.listsDialog.open) return false;
   const row = rows[selected];
   if (!row) return false;
   if (!speakerFolder()) { setStatus('Type the name of the speaker first.', 'warn'); els.speaker.focus(); return false; }
@@ -700,8 +746,8 @@ function skip() {
 // ===== Voice commands: "go", "repeat" or "skip", each said on its own =====
 const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 const COMMANDS = { go, repeat, skip };
-// The command a phrase is, if it is nothing but that command. Saying it several times in a row ("go go go") counts once.
-const commandOf = (s) => Object.keys(COMMANDS).find((w) => new RegExp(`^(${w} ?)+$`).test(s)) || null;
+// The commands in words that are nothing but commands, else none. Every word is a command of its own: "skip skip" skips twice.
+const commandsIn = (words) => (words.every((w) => Object.hasOwn(COMMANDS, w)) ? words : []);
 let recog = null, recogStarted = 0, goTimer = null;
 
 function setVoiceState(text, cls = '') {
@@ -724,19 +770,25 @@ function restartVoice() {
   if (busy) return;
   const r = new Recognition();
   r.continuous = true; r.interimResults = true; r.lang = 'en-US'; r.maxAlternatives = 3;
-  const handled = new Set(); // results that already ran a command, so the final version of the same phrase does not run it twice
+  // The browser keeps adding to one result while commands follow each other ("skip", then "skip skip", then "skip skip skip"),
+  // so each result remembers how many of its words have run a command already: only the words after those are new.
+  const ran = new Map(); // result index -> how many of its words have run a command
   r.onresult = (ev) => {
     for (let i = ev.resultIndex; i < ev.results.length; i++) {
       const res = ev.results[i];
       const said = spoken(res[0].transcript);
-      let cmd = null;
-      for (let a = 0; a < res.length && !cmd; a++) cmd = commandOf(spoken(res[a].transcript));
-      if (said) setVoiceState(`heard “${said.slice(0, 24)}”`, cmd ? 'heard' : 'on');
+      let words = []; // the first reading of the phrase that is nothing but commands
+      for (let a = 0; a < res.length && !words.length; a++) {
+        const w = spoken(res[a].transcript).split(' ').filter(Boolean);
+        if (commandsIn(w).length) words = w;
+      }
+      const fresh = commandsIn(words.slice(ran.get(i) || 0));
+      if (said) setVoiceState(`heard “${said.slice(-24)}”`, fresh.length ? 'heard' : 'on');
       clearTimeout(goTimer);
-      if (handled.has(i)) continue;
-      const run = (c) => { handled.add(i); COMMANDS[c](); };
-      if (res.isFinal) { if (cmd) run(cmd); }
-      else if (commandOf(said)) goTimer = setTimeout(() => run(commandOf(said)), 350); // the command and nothing after it for a moment: no need to wait for the final result
+      if (!fresh.length) continue;
+      const run = () => { ran.set(i, words.length); for (const c of fresh) COMMANDS[c](); };
+      if (res.isFinal) run();
+      else goTimer = setTimeout(run, 350); // a command and nothing after it for a moment: no need to wait for the final result
     }
   };
   r.onerror = (ev) => {
@@ -750,8 +802,84 @@ function restartVoice() {
   recog = r; recogStarted = performance.now();
   const track = speechDest?.stream.getAudioTracks()[0];
   try { if (track) r.start(track); else r.start(); } // Chrome and Edge 135+ listen on the given track; older versions ignore it
-  catch { try { r.start(); } catch { /* cannot start right now; onend will retry */ } }
+  catch {
+    try { r.start(); }
+    catch { recog = null; setVoiceState('starting again…'); setTimeout(restartVoice, 1000); return; } // no session began, so no end event will come to retry from
+  }
   setVoiceState(ctx ? 'listening' : 'listening (connect audio to use the chosen input)', 'on');
+}
+
+// ===== Editing the lists =====
+function micRow(mic = { id: '', label: '', close: false }) {
+  const row = document.createElement('div');
+  row.className = 'mic-row';
+  const text = (cls, value, name, example) => {
+    const el = document.createElement('input');
+    el.type = 'text'; el.className = cls; el.value = value; el.placeholder = example; el.autocomplete = 'off'; el.spellcheck = false;
+    el.setAttribute('aria-label', name);
+    return el;
+  };
+  const box = document.createElement('input');
+  box.type = 'checkbox'; box.className = 'mic-close'; box.checked = !!mic.close;
+  const label = document.createElement('label');
+  label.append(box, ' Include Near and negative distances');
+  const button = (symbol, name, fn) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = symbol; b.title = name; b.setAttribute('aria-label', name);
+    b.addEventListener('click', fn);
+    return b;
+  };
+  row.append(
+    text('mic-id', mic.id, 'Name in the file names', 'SM57'), text('mic-label', mic.label, 'Description', 'Shure SM57'), label,
+    button('↑', 'Move up', () => row.previousElementSibling?.before(row)), button('✕', 'Remove', () => row.remove()),
+  );
+  return row;
+}
+
+function showLists(value) {
+  els.micRows.replaceChildren(...value.mics.map(micRow));
+  els.positionsText.value = value.positions.join('\n');
+  els.distancesText.value = value.distances.join('\n');
+  els.skipText.value = value.skip.join('\n');
+  els.listsError.textContent = '';
+}
+
+// The lists as typed in the dialog. Throws with what to put right when they cannot be used.
+function readLists() {
+  const mics = [];
+  for (const row of els.micRows.children) {
+    const id = cleanName(row.querySelector('.mic-id').value);
+    const label = oneLine(row.querySelector('.mic-label').value);
+    if (!id && !label) continue; // a row left empty
+    if (!id) throw new Error(`Give “${label}” a short name: it starts the name of each of its files.`);
+    if (mics.some((m) => sameName(m.id, id))) throw new Error(`Two microphones are named “${id}”. The name starts each file name, so every microphone needs its own.`);
+    mics.push({ id, label, close: row.querySelector('.mic-close').checked });
+  }
+  if (!mics.length) throw new Error('Add at least one microphone.');
+  const lines = (el) => el.value.split('\n');
+  if (!uniqueNames(lines(els.positionsText)).length) throw new Error('List at least one position.');
+  if (!uniqueNames(lines(els.distancesText)).length) throw new Error('List at least one distance.');
+  return tidyLists({ mics, positions: lines(els.positionsText), distances: lines(els.distancesText), skip: lines(els.skipText) });
+}
+
+function openLists() {
+  showLists(lists);
+  els.listsDialog.showModal();
+}
+
+function applyLists(ev) {
+  ev.preventDefault();
+  if (busy || starting || processing) { els.listsError.textContent = 'Wait for the capture to finish, then save.'; return; }
+  let next;
+  try { next = readLists(); } catch (err) { els.listsError.textContent = err.message; return; }
+  els.listsError.textContent = '';
+  lists = next;
+  saveLists(lists);
+  fillMics();
+  saveUi();
+  els.listsDialog.close();
+  refreshList(true);
+  setStatus('Lists saved.');
 }
 
 // ===== Input meter =====
@@ -771,11 +899,10 @@ function meterLoop() {
 
 // ===== Wiring =====
 function init() {
-  MICS.forEach((m) => els.mic.appendChild(new Option(`${m.id} · ${m.label}`, m.id)));
   const ui = loadUi();
+  fillMics(ui.mic);
   if (ui.speaker) els.speaker.value = ui.speaker;
   if (ui.cab) els.cab.value = ui.cab;
-  if (ui.mic && MICS.some((m) => m.id === ui.mic)) els.mic.value = ui.mic;
   if (ui.order) els.order.value = ui.order;
   if (ui.volume) els.volume.value = ui.volume;
   if (ui.channel) els.channel.value = ui.channel;
@@ -804,8 +931,14 @@ function init() {
   els.voice.addEventListener('change', () => { saveUi(); restartVoice(); });
   for (const o of OUTPUTS) els[o.box].addEventListener('change', () => { saveUi(); showOutputs(); if (!busy) renderList(); });
   for (const el of [els.irLength, els.smoothing]) el.addEventListener('change', saveUi);
+  els.listsBtn.addEventListener('click', openLists);
+  els.addMic.addEventListener('click', () => { const row = micRow(); els.micRows.appendChild(row); row.querySelector('.mic-id').focus(); });
+  els.listsDefaults.addEventListener('click', () => showLists(tidyLists(DEFAULT_LISTS))); // into the dialog only: Save keeps them
+  els.listsCancel.addEventListener('click', () => els.listsDialog.close());
+  els.listsForm.addEventListener('submit', applyLists);
 
   document.addEventListener('keydown', (ev) => {
+    if (els.listsDialog.open) return; // typing in the dialog is not a capture
     const tag = ev.target.tagName;
     const typingText = tag === 'TEXTAREA' || (tag === 'INPUT' && (ev.target.type === 'text' || ev.target.type === 'number'));
     if (ev.code === 'Space' && !typingText && !ev.ctrlKey && !ev.altKey && !ev.metaKey) { ev.preventDefault(); if (!ev.repeat) go(); }
@@ -829,4 +962,4 @@ function init() {
 init();
 
 // Small hooks for checking the signal path without hardware (see the browser console): nothing in the page uses them.
-window.captureAppInternals = { go, repeat, skip, decodeWav, processRecordings, buildRows, findBurst, encodeWav24, analyse, spectrumBlob, buildIr, commandOf, drawSpectrum, setSpectrum: (mag, sampleRate, name) => { lastSpectrum = { mag, sampleRate, name }; drawSpectrum(); } };
+window.captureAppInternals = { go, repeat, skip, decodeWav, processRecordings, buildRows, findBurst, encodeWav24, analyse, spectrumBlob, buildIr, commandsIn, drawSpectrum, setSpectrum: (mag, sampleRate, name) => { lastSpectrum = { mag, sampleRate, name }; drawSpectrum(); } };
