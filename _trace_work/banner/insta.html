@@ -1,0 +1,290 @@
+<!doctype html>
+<!-- Instagram posts (4:5) for the IR capture project. Rendered by render-insta.sh: insta.html?v=1..4 at 1080x1350. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Maven+Pro:wght@400;500;600;700&family=Catamaran:wght@400;500;600&display=block" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  html, body { width: 1080px; height: 1350px; overflow: hidden; }
+  body { position: relative; font-family: "Maven Pro", sans-serif; -webkit-font-smoothing: antialiased; }
+  .stage { position: absolute; inset: 0; overflow: hidden; }
+  .spk { position: absolute; display: block; transform: translate(-50%, -50%); }
+  .copy { position: absolute; z-index: 100; }
+  .eyebrow { font-family: "Catamaran", sans-serif; font-weight: 600; font-size: 24px; letter-spacing: 0.32em; text-transform: uppercase; }
+  .stats { font-weight: 500; letter-spacing: -0.01em; line-height: 1.08; }
+  .stats b { font-weight: 700; }
+  .foot { font-family: "Catamaran", sans-serif; font-weight: 500; font-size: 24px; letter-spacing: 0.04em; }
+</style>
+</head>
+<body>
+<div class="stage" id="stage"></div>
+<script>
+// The Karnivore is in the middle of the list, so it is the speaker in focus wherever the middle is the focal point.
+const SPEAKERS = ['celestion-vintage30', 'celestion-g12k100', 'fane-f25', 'fane-purpleback', 'fane-lcfr150', 'jensen-silverbird',
+  'jensen-tornado', 'eminence-karnivore', 'eminence-dv77', 'wgs-reaper-hp', 'hesu-demon', 'peavey-blue-marvel',
+  'peavey-sheffield-xxx', 'jensen-ch12-35'];
+const KARNIVORE = SPEAKERS.indexOf('eminence-karnivore');
+const W = 1080, H = 1350, n = SPEAKERS.length;
+const v = Number(new URLSearchParams(location.search).get('v') || 1);
+const stage = document.getElementById('stage');
+
+function speaker(i, x, y, size, blur, z, shadow) {
+  const im = new Image();
+  im.src = `../../Images/speaker-${SPEAKERS[i]}.svg`;
+  im.className = 'spk';
+  Object.assign(im.style, { left: x + 'px', top: y + 'px', width: size + 'px', height: size + 'px', zIndex: z,
+    filter: `${shadow || ''} blur(${Math.max(0, blur).toFixed(2)}px)` });
+  stage.appendChild(im);
+  return im;
+}
+function copy(html, css) {
+  const d = document.createElement('div');
+  d.className = 'copy'; d.innerHTML = html; Object.assign(d.style, css);
+  stage.appendChild(d);
+}
+const STACK = '<b>14</b> Speakers.<br><b>6</b> Microphones.<br><b>3,700+</b> Captures.';
+const LINE = '<b>14</b> Speakers. <b>6</b> Microphones. <b>3,700+</b> Captures.';
+const LIGHT = 'radial-gradient(120% 80% at 50% 22%, #f7f5f5 0%, #efecec 55%, #e0dcdc 100%)';
+
+if (v === 1) {
+  // The shop banner turned upright: the words stacked at the top, then the row of speakers on a soft floor, the Karnivore
+  // sharp in the middle and the rest falling away in size and focus, the outermost running off the edges.
+  stage.style.background = LIGHT;
+  // centres spread out from the middle, each speaker showing 40% of itself past the one in front of it
+  const mid = KARNIVORE, size = (a) => 420 * Math.pow(0.85, a), off = [0];
+  for (let a = 1; a < n; a++) off.push(off[a - 1] + 0.4 * (size(a - 1) + size(a)) / 2);
+  for (let i = 0; i < n; i++) {
+    const d = i - mid, a = Math.abs(d);
+    const s = size(a);
+    const im = speaker(i, W / 2 + Math.sign(d) * off[a], 860 - 18 * a, s, 1.6 * Math.pow(a, 1.25), 50 - a,
+      `drop-shadow(0 ${18 - 2 * a}px ${22 - 2 * a}px rgba(30,25,20,${0.34 - 0.03 * a}))`);
+    im.style.webkitBoxReflect = 'below 8px linear-gradient(transparent 58%, rgba(0,0,0,0.22))';
+  }
+  copy(`<div class="eyebrow" style="color:#7d7470">The IR Capture Project</div>
+        <div class="stats" style="font-size:78px;color:#252525;margin-top:26px">${STACK}</div>`,
+       { left: '90px', top: '120px' });
+}
+
+if (v === 2) {
+  // One speaker in focus: the Karnivore large in the middle, the other thirteen scattered around it out of focus, at
+  // different distances, like bokeh.
+  stage.style.background = LIGHT;
+  const spots = [[150, 380, 300, 9], [930, 330, 340, 10], [540, 250, 210, 13], [110, 760, 250, 7], [985, 760, 280, 8],
+    [300, 1040, 220, 6], [800, 1060, 240, 6], [80, 1180, 300, 11], [1010, 1170, 320, 12], [560, 1180, 180, 9],
+    [370, 470, 160, 12], [740, 500, 170, 12], [700, 220, 130, 15]];
+  let k = 0;
+  for (let i = 0; i < n; i++) {
+    if (i === KARNIVORE) continue;
+    const [x, y, s, b] = spots[k++];
+    speaker(i, x, y, s, b, 10, `drop-shadow(0 12px 18px rgba(30,25,20,.2))`).style.opacity = '0.85';
+  }
+  speaker(KARNIVORE, W / 2, 700, 560, 0, 50, 'drop-shadow(0 34px 40px rgba(30,25,20,.38)) drop-shadow(0 6px 10px rgba(30,25,20,.2))');
+  copy(`<div class="eyebrow" style="color:#7d7470">The IR Capture Project</div>`, { left: 0, right: 0, top: '96px', textAlign: 'center' });
+  copy(`<div class="stats" style="font-size:44px;color:#252525">${LINE.replace('Microphones. ', 'Microphones.<br>')}</div>`,
+       { left: 0, right: 0, bottom: '92px', textAlign: 'center' });
+  // soft light behind the words at the bottom so they read over the blurred speakers
+  stage.insertAdjacentHTML('beforeend', '<div style="position:absolute;left:0;right:0;bottom:0;height:330px;z-index:90;background:linear-gradient(180deg, rgba(239,236,236,0), rgba(239,236,236,.88) 45%, rgba(239,236,236,.96))"></div>');
+}
+
+if (v === 3) {
+  // Dark slate with gold, as the shop footer: the speakers recede up and to the right from a large, sharp Karnivore at the
+  // bottom left, smaller and softer with distance; the words in the open space at the top left.
+  stage.style.background = 'radial-gradient(90% 70% at 62% 62%, #46536a 0%, #2f394a 45%, #1b222c 100%)';
+  const order = [KARNIVORE, ...SPEAKERS.map((_, i) => i).filter((i) => i !== KARNIVORE)];
+  let x = 430, y = 1000, s = 560;
+  const line = [];
+  for (let k = 0; k < n; k++) { line.push({ x, y, s }); const s2 = s * 0.84; const d = 0.3 * (s + s2) / 2; x += d * 0.78; y -= d * 0.62; s = s2; }
+  for (let k = n - 1; k >= 0; k--) {
+    const t = k / (n - 1), { x, y, s } = line[k];
+    speaker(order[k], x, y, s, k === 0 ? 0 : 0.5 + 0.9 * k, 60 - k,
+      `drop-shadow(-${16 * (1 - t) + 4}px ${22 * (1 - t) + 6}px ${28 * (1 - t) + 8}px rgba(0,0,0,${0.55 - 0.3 * t}))`).style.opacity = String(1 - 0.25 * t);
+  }
+  copy(`<div class="eyebrow" style="color:#d6a841">The IR Capture Project</div>
+        <div class="stats" style="font-size:66px;color:#f1eee8;margin-top:24px">${STACK}</div>`,
+       { left: '84px', top: '110px' });
+}
+
+if (v === 4) {
+  // All fourteen in a honeycomb, 4-3-4-3, with a tilt-shift focus: the second row (with the Karnivore in its middle) sharp,
+  // the rows above and below softer. The words on a band at the top.
+  stage.style.background = LIGHT;
+  const rows = [4, 3, 4, 3], size = 290, dx = 256, dy = 214, y0 = 520;
+  const order = SPEAKERS.map((_, i) => i).filter((i) => i !== KARNIVORE);
+  order.splice(5, 0, KARNIVORE);                               // row 2 (3 speakers), middle spot
+  let k = 0;
+  rows.forEach((count, r) => {
+    const y = y0 + r * dy, focus = Math.abs(r - 1);
+    for (let c = 0; c < count; c++) {
+      const x = W / 2 + (c - (count - 1) / 2) * dx;
+      speaker(order[k++], x, y, size * (1 - 0.04 * focus), [0, 2.5, 6, 9][focus] + (count === 4 && (c === 0 || c === 3) ? 1.5 : 0),
+        20 + (r % 2) * 10 + (focus === 0 ? 20 : 0), `drop-shadow(0 16px 20px rgba(30,25,20,${0.32 - 0.06 * focus}))`);
+    }
+  });
+  stage.insertAdjacentHTML('beforeend', '<div style="position:absolute;left:0;right:0;top:0;height:330px;z-index:90;background:linear-gradient(180deg, rgba(244,242,242,.97) 62%, rgba(244,242,242,0))"></div>');
+  copy(`<div class="eyebrow" style="color:#7d7470">The IR Capture Project</div>
+        <div class="stats" style="font-size:46px;color:#252525;margin-top:22px">${LINE.replace('Microphones. ', 'Microphones.<br>')}</div>`,
+       { left: 0, right: 0, top: '84px', textAlign: 'center' });
+}
+
+// ---- Versions 5-8: all fourteen on a staggered 3x5 grid. The outer columns hold five speakers, the middle column four,
+// moved down half a step so it nests between them (5 + 4 + 5 = 14). Each carries a "Completely Free" badge.
+function gridSlots(cx, cy, dx, dy) {
+  const slots = [];
+  [5, 4, 5].forEach((count, c) => {
+    for (let r = 0; r < count; r++) {
+      const row = c === 1 ? r + 0.5 : r;                      // 0..4 in the outer columns, 0.5..3.5 in the middle
+      slots.push({ c, row, x: cx + (c - 1) * dx, y: cy + (row - 2) * dy, mid: c === 1 ? r : -1 });
+    }
+  });
+  return slots;
+}
+// Speaker index for each slot: the Karnivore in the middle column at `karnRow` (0..3), the rest in list order.
+function fill(slots, karnRow) {
+  const rest = SPEAKERS.map((_, i) => i).filter((i) => i !== KARNIVORE);
+  return slots.map((sl) => (sl.mid === karnRow ? KARNIVORE : rest.shift()));
+}
+const badge = (bg, fg, extra = '') => `<span style="display:inline-block;font-family:Catamaran,sans-serif;font-weight:600;font-size:25px;letter-spacing:0.2em;text-transform:uppercase;padding:13px 28px 11px;border-radius:999px;background:${bg};color:${fg};${extra}">Completely Free</span>`;
+
+if (v === 5) {
+  // Full bleed on light grey: the grid fills the post, the Karnivore (middle column, second) sharp and everything else
+  // softening with distance from it; the words and the badge on a frosted band at the bottom.
+  stage.style.background = LIGHT;
+  const slots = gridSlots(540, 640, 310, 262), who = fill(slots, 1), focus = slots.find((s) => s.mid === 1);
+  slots.forEach((sl, k) => {
+    const dist = Math.hypot(sl.x - focus.x, sl.y - focus.y);
+    speaker(who[k], sl.x, sl.y, 325, Math.max(0, dist - 200) / 75, sl.c === 1 ? 30 : 20,
+      `drop-shadow(0 14px 18px rgba(30,25,20,.28))`);
+  });
+  stage.insertAdjacentHTML('beforeend', `<div style="position:absolute;left:0;right:0;bottom:0;height:360px;z-index:90;
+    backdrop-filter:blur(16px);background:linear-gradient(180deg, rgba(244,242,242,.55), rgba(244,242,242,.9) 30%);border-top:1px solid rgba(255,255,255,.7)"></div>`);
+  copy(`<div class="eyebrow" style="color:#7d7470;font-size:21px">The IR Capture Project</div>
+        <div class="stats" style="font-size:48px;color:#252525;margin-top:16px">${LINE.replace('Microphones. ', 'Microphones.<br>')}</div>
+        <div style="margin-top:26px">${badge('#252525', '#f4f2f2')}</div>`,
+       { left: 0, right: 0, bottom: '56px', textAlign: 'center' });
+}
+
+if (v === 6) {
+  // Words above, the grid below on light grey, with the badge in gold over the top edge of the grid.
+  stage.style.background = LIGHT;
+  const slots = gridSlots(540, 835, 208, 206), who = fill(slots, 2), focus = slots.find((s) => s.mid === 2);
+  slots.forEach((sl, k) => {
+    const dist = Math.hypot(sl.x - focus.x, sl.y - focus.y);
+    speaker(who[k], sl.x, sl.y, 238, Math.max(0, dist - 120) / 55, sl.c === 1 ? 30 : 20,
+      `drop-shadow(0 12px 16px rgba(30,25,20,.28))`);
+  });
+  copy(`<div class="eyebrow" style="color:#7d7470;font-size:21px">The IR Capture Project</div>
+        <div class="stats" style="font-size:50px;color:#252525;margin-top:18px">${LINE.replace('Microphones. ', 'Microphones.<br>')}</div>`,
+       { left: 0, right: 0, top: '64px', textAlign: 'center' });
+  copy(badge('#d6a841', '#1f1d18', 'box-shadow:0 10px 24px rgba(60,40,0,.25)'), { left: 0, right: 0, top: '256px', textAlign: 'center' });
+}
+
+if (v === 7) {
+  // Dark slate and gold with a tilt-shift focus: a band through the Karnivore is sharp, rows above and below blur away.
+  stage.style.background = 'radial-gradient(90% 70% at 50% 58%, #46536a 0%, #2f394a 50%, #1b222c 100%)';
+  const slots = gridSlots(540, 700, 300, 272), who = fill(slots, 2), fy = slots.find((s) => s.mid === 2).y;
+  slots.forEach((sl, k) => {
+    const off = Math.abs(sl.y - fy);
+    speaker(who[k], sl.x, sl.y, 315, Math.max(0, off - 80) / 48, sl.c === 1 ? 30 : 20,
+      `drop-shadow(0 18px 24px rgba(0,0,0,.5)) brightness(${1 - Math.min(0.35, off / 1400)})`);
+  });
+  stage.insertAdjacentHTML('beforeend', '<div style="position:absolute;left:0;right:0;top:0;height:420px;z-index:90;background:linear-gradient(180deg, rgba(27,34,44,.95) 45%, rgba(27,34,44,0))"></div>');
+  copy(`<div class="eyebrow" style="color:#d6a841;font-size:21px">The IR Capture Project</div>
+        <div class="stats" style="font-size:50px;color:#f1eee8;margin-top:18px">${LINE.replace('Microphones. ', 'Microphones.<br>')}</div>`,
+       { left: 0, right: 0, top: '70px', textAlign: 'center' });
+  copy(badge('#d6a841', '#1b222c', 'box-shadow:0 12px 30px rgba(0,0,0,.45)'), { left: 0, right: 0, bottom: '70px', textAlign: 'center' });
+}
+
+if (v === 8) {
+  // The grid laid on a table tilted away from the viewer: the front rows large and sharp, the back rows small and soft.
+  stage.style.background = 'linear-gradient(180deg, #f6f4f4 0%, #efecec 40%, #e3dfdf 100%)';
+  const plane = document.createElement('div');
+  Object.assign(plane.style, { position: 'absolute', left: '0', top: '0', width: W + 'px', height: H + 'px', transformOrigin: '50% 100%',
+    transform: 'translateY(60px) perspective(1700px) rotateX(34deg) scale(1.12)', transformStyle: 'preserve-3d', zIndex: 10 });
+  stage.appendChild(plane);
+  const slots = gridSlots(540, 760, 330, 300), who = fill(slots, 3);
+  slots.forEach((sl, k) => {
+    const im = new Image();
+    im.src = `../../Images/speaker-${SPEAKERS[who[k]]}.svg`;
+    im.className = 'spk';
+    const back = (4 - sl.row) / 4;                              // 0 at the front row, 1 at the back
+    Object.assign(im.style, { left: sl.x + 'px', top: sl.y + 'px', width: '350px', height: '350px', zIndex: Math.round(sl.row * 10),
+      filter: `drop-shadow(0 18px 18px rgba(30,25,20,.3)) blur(${(Math.max(0, back - 0.2) * 6).toFixed(2)}px)` });
+    plane.appendChild(im);
+  });
+  stage.insertAdjacentHTML('beforeend', '<div style="position:absolute;left:0;right:0;top:0;height:400px;z-index:90;background:linear-gradient(180deg, rgba(246,244,244,1) 55%, rgba(246,244,244,0))"></div>');
+  copy(`<div class="eyebrow" style="color:#7d7470;font-size:21px">The IR Capture Project</div>
+        <div class="stats" style="font-size:50px;color:#252525;margin-top:18px">${LINE.replace('Microphones. ', 'Microphones.<br>')}</div>
+        <div style="margin-top:28px">${badge('#252525', '#f4f2f2')}</div>`,
+       { left: 0, right: 0, top: '70px', textAlign: 'center' });
+}
+
+// ---- Versions 9-12: version 5 with every speaker sharp and a bigger "Completely Free", in a few treatments.
+const bigBadge = (bg, fg, extra = '') => `<span style="display:inline-block;font-family:Catamaran,sans-serif;font-weight:600;font-size:40px;letter-spacing:0.18em;text-transform:uppercase;padding:18px 44px 15px;border-radius:999px;background:${bg};color:${fg};${extra}">Completely Free</span>`;
+function sharpGrid(shadow, cy = 640) {
+  const slots = gridSlots(540, cy, 310, 262), who = fill(slots, 1);
+  slots.forEach((sl, k) => speaker(who[k], sl.x, sl.y, 325, 0, who[k] === KARNIVORE ? 40 : sl.c === 1 ? 30 : 20, shadow));
+}
+function band(bg, line) {
+  stage.insertAdjacentHTML('beforeend', `<div style="position:absolute;left:0;right:0;bottom:0;height:400px;z-index:90;
+    backdrop-filter:blur(16px);background:${bg};border-top:1px solid ${line}"></div>`);
+}
+
+if (v === 9) {
+  // Version 5, sharp, with the bigger dark badge. The rows sit closer together so all fourteen show above the band, and
+  // each speaker lies on top of the one above it. The Blue Marvel and the DV-77 trade places.
+  stage.style.background = LIGHT;
+  // No band behind the words: they sit on the plain background, below the speakers and their shadows.
+  const slots = gridSlots(540, 510, 310, 168), who = fill(slots, 1);
+  const a = who.indexOf(SPEAKERS.indexOf('peavey-blue-marvel')), b = who.indexOf(SPEAKERS.indexOf('eminence-dv77'));
+  [who[a], who[b]] = [who[b], who[a]];
+  slots.forEach((sl, k) => speaker(who[k], sl.x, sl.y, 310, 0, Math.round(sl.y), 'drop-shadow(0 12px 16px rgba(30,25,20,.3))'));
+  copy(`<div class="eyebrow" style="color:#5f5753;font-size:34px;letter-spacing:0.26em">The IR Capture Project</div>
+        <div class="stats" style="font-size:46px;color:#252525;margin-top:16px">${LINE.replace('Microphones. ', 'Microphones.<br>')}</div>
+        <div style="margin-top:22px">${bigBadge('#252525', '#f4f2f2')}</div>`,
+       { left: 0, right: 0, bottom: '38px', textAlign: 'center', zIndex: 2100 });
+}
+
+if (v === 10) {
+  // The same in gold: a gold badge, and a warm gold rule along the top of the band.
+  stage.style.background = LIGHT;
+  sharpGrid('drop-shadow(0 14px 18px rgba(30,25,20,.28))');
+  band('linear-gradient(180deg, rgba(244,242,242,.6), rgba(244,242,242,.92) 28%)', '#d6a841;border-top-width:4px');
+  copy(`<div class="eyebrow" style="color:#9a7a2c;font-size:21px">The IR Capture Project</div>
+        <div class="stats" style="font-size:46px;color:#252525;margin-top:14px">${LINE.replace('Microphones. ', 'Microphones.<br>')}</div>
+        <div style="margin-top:26px">${bigBadge('#d6a841', '#1f1d18', 'box-shadow:0 10px 24px rgba(90,60,0,.25)')}</div>`,
+       { left: 0, right: 0, bottom: '50px', textAlign: 'center' });
+}
+
+if (v === 11) {
+  // Dark: slate background and a dark band, white words, gold badge.
+  stage.style.background = 'radial-gradient(90% 70% at 50% 40%, #46536a 0%, #2f394a 50%, #1b222c 100%)';
+  sharpGrid('drop-shadow(0 16px 22px rgba(0,0,0,.5))');
+  band('linear-gradient(180deg, rgba(27,34,44,.6), rgba(27,34,44,.93) 28%)', 'rgba(255,255,255,.12)');
+  copy(`<div class="eyebrow" style="color:#d6a841;font-size:21px">The IR Capture Project</div>
+        <div class="stats" style="font-size:46px;color:#f1eee8;margin-top:14px">${LINE.replace('Microphones. ', 'Microphones.<br>')}</div>
+        <div style="margin-top:26px">${bigBadge('#d6a841', '#1b222c', 'box-shadow:0 12px 30px rgba(0,0,0,.45)')}</div>`,
+       { left: 0, right: 0, bottom: '50px', textAlign: 'center' });
+}
+
+if (v === 12) {
+  // Light, with "Completely Free" as a round tilted sticker over the top right of the grid, and only the words on the band.
+  stage.style.background = LIGHT;
+  sharpGrid('drop-shadow(0 14px 18px rgba(30,25,20,.28))', 600);
+  band('linear-gradient(180deg, rgba(244,242,242,.6), rgba(244,242,242,.92) 28%)', 'rgba(255,255,255,.7)');
+  copy(`<div class="eyebrow" style="color:#7d7470;font-size:22px">The IR Capture Project</div>
+        <div class="stats" style="font-size:54px;color:#252525;margin-top:18px">${LINE.replace('Microphones. ', 'Microphones.<br>')}</div>`,
+       { left: 0, right: 0, bottom: '96px', textAlign: 'center' });
+  copy(`<div style="width:320px;height:320px;border-radius:50%;background:#d6a841;color:#1f1d18;display:flex;flex-direction:column;align-items:center;justify-content:center;
+        transform:rotate(-12deg);box-shadow:0 18px 40px rgba(60,40,0,.35), inset 0 0 0 8px #d6a841, inset 0 0 0 11px rgba(31,29,24,.85);
+        font-family:Catamaran,sans-serif;font-weight:600;text-transform:uppercase;text-align:center;line-height:1">
+          <span style="font-size:33px;letter-spacing:0.1em;padding-left:0.1em">Completely</span>
+          <span style="font-size:96px;letter-spacing:0.04em;margin-top:2px">Free</span></div>`,
+       { right: '46px', top: '46px' });
+}
+
+document.fonts.ready.then(() => Promise.all([...document.images].map((i) => i.decode().catch(() => {})))).then(() => { document.body.dataset.ready = '1'; });
+</script>
+</body>
+</html>

@@ -1,6 +1,7 @@
 """Information page for the IR pack: how the captures were made, the microphones and the speakers.
 
-One page with the figures inline and no outside fonts. The speaker and microphone drawings and the two photographs of the
+One page with the figures inline. The only outside font is Catamaran for the main heading (just its letters, from Google
+Fonts), as on the shop banner; everything else uses the system font. The speaker and microphone drawings and the two photographs of the
 setup are files in Images/, linked from index.html, and embedded in the artifact copy, which has to stand alone:
 
   <project>/index.html              full document (the GitHub Pages front page)
@@ -101,8 +102,11 @@ mic_cards = ''.join(card('mic', MICS[k]['file'], MICS[k]['name'], MIC_FACTS[k], 
 spk_cards = ''.join(card('spk', s['file'], s['name'], s.get('facts') or SPEAKER_FACTS[s['folder']], f'{s["name"]}, rear view',
                          'Captures coming soon' if s.get('pending') else '') for s in SPEAKERS)
 
-HEAD = '''<title>Speaker Impulse Response Pack</title>
+HEAD = '''<title>The IR Capture Project</title>
 <meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Catamaran:wght@600&amp;text=THEIRCAPUOJ&amp;display=swap">
 <style>
   /* layout: one column up to 1040px wide; paragraphs, lists, figures, tables and the gear cards use all of it */
   :root {
@@ -123,6 +127,8 @@ HEAD = '''<title>Speaker Impulse Response Pack</title>
   main { max-width:1040px; margin:0 auto; display:flex; flex-direction:column; gap:56px; }
   section, header { display:flex; flex-direction:column; gap:16px; min-width:0; }
   h1 { font-size:clamp(28px, 5vw, 40px); line-height:1.1; margin:0; letter-spacing:-0.01em; text-wrap:balance; }
+  /* the main heading in the shop banner's lettering: Catamaran SemiBold, capitals, widely spaced */
+  h1.title { font-family:"Catamaran", var(--sans); font-weight:600; font-size:clamp(22px, 4.2vw, 36px); text-transform:uppercase; letter-spacing:0.2em; line-height:1.25; }
   h2 { font-size:22px; line-height:1.25; margin:0; text-wrap:balance; }
   h3 { font-size:17px; line-height:1.3; margin:0; }
   p, ol, ul { margin:0; }
@@ -188,7 +194,7 @@ HEAD = '''<title>Speaker Impulse Response Pack</title>
 BODY = f'''<main>
 <header>
   {logo()}
-  <h1>Speaker Impulse Response Pack</h1>
+  <h1 class="title">The IR Capture Project</h1>
   <p class="lead">{len(folders)} guitar speakers, each recorded with {len(MIC_KEYS)} microphones at up to ten positions and several distances.</p>
   <dl class="facts">
     <div><dt>Speakers</dt><dd>{len(folders)}</dd></div>
